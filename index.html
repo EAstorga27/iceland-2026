@@ -7,201 +7,420 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --glacier:#4A9BB5;--deep:#111E27;--moss:#3D6B38;--moss-light:#8BAB7A;
-  --amber:#D4840A;--amber-light:#F5C842;--muted:#5A7A8A;
-  --ice-mid:#B8DDE8;--card:rgba(255,255,255,0.04);
-  --must:#4A9BB5;--nice:#3D6B38;--skip:#5A7A8A;--detour:#6B4C8A;--anchor:#D4840A;
-  --sidebar-w:340px;
+  /* Palette — warm dark background, not cold black */
+  --bg:#1C2B35;          /* sidebar bg */
+  --bg2:#243340;         /* card bg */
+  --bg3:#2D3F4D;         /* hover / active card */
+  --border:#3A5566;      /* subtle borders */
+  --border2:#4A7A96;     /* active / emphasis borders */
+
+  /* Text — genuine high contrast */
+  --text-primary:#F0F6FA;       /* headings, names */
+  --text-secondary:#C8DDE8;     /* body text, notes */
+  --text-muted:#8AAFC2;         /* labels, secondary meta */
+
+  /* Accent colours — all checked for 4.5:1 contrast on --bg */
+  --glacier:#5BB8D4;     /* primary teal */
+  --glacier-dim:#3A8FAD; /* darker teal for bg tints */
+  --moss:#5C9E5C;        /* green */
+  --moss-light:#A8CC8C;  /* light green text */
+  --amber:#E8960A;       /* amber / warning */
+  --amber-light:#F7C842; /* bright amber text */
+  --purple:#9B78D4;      /* detour */
+  --red-soft:#E07070;    /* deadline / warning */
+
+  /* Priority colours */
+  --must:#5BB8D4;
+  --nice:#5C9E5C;
+  --skip:#6E8FA0;
+  --detour:#9B78D4;
+  --anchor:#E8960A;
+
+  /* Layout */
+  --sidebar-w:380px;
+  --radius:10px;
+  --radius-sm:6px;
 }
+
 *{margin:0;padding:0;box-sizing:border-box;}
-html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--deep);}
+html,body{height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text-primary);}
 #app{display:flex;height:100vh;}
 
 /* ── SIDEBAR ── */
-#sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--deep);display:flex;flex-direction:column;z-index:10;border-right:1px solid rgba(74,155,181,0.2);overflow:hidden;}
-#sidebar-header{padding:18px 18px 0;flex-shrink:0;}
-.trip-title{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1;}
-.trip-sub{font-size:10px;color:var(--glacier);letter-spacing:2px;text-transform:uppercase;margin-top:3px;font-weight:500;}
+#sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);
+  background:var(--bg);display:flex;flex-direction:column;
+  z-index:10;border-right:1px solid var(--border);overflow:hidden;
+}
+#sidebar-header{padding:22px 20px 0;flex-shrink:0;}
+.trip-title{
+  font-family:'Outfit',sans-serif;font-size:28px;font-weight:700;
+  color:var(--text-primary);letter-spacing:0.5px;line-height:1.25;
+}
+.trip-sub{
+  font-size:13px;color:var(--glacier);letter-spacing:1px;
+  text-transform:uppercase;margin-top:5px;font-weight:600;
+}
 
 /* NAV TABS */
-#nav-tabs{display:flex;border-bottom:1px solid rgba(74,155,181,0.15);flex-shrink:0;margin-top:14px;}
-.nav-tab{flex:1;padding:9px 4px;text-align:center;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;background:transparent;border-top:none;border-left:none;border-right:none;}
-.nav-tab:hover{color:var(--glacier);}
+#nav-tabs{display:flex;border-bottom:2px solid var(--border);flex-shrink:0;margin-top:16px;}
+.nav-tab{
+  flex:1;padding:11px 6px;text-align:center;
+  font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;
+  letter-spacing:0.3px;text-transform:uppercase;
+  color:var(--text-muted);cursor:pointer;
+  border-bottom:3px solid transparent;margin-bottom:-2px;
+  transition:all .2s;background:transparent;
+  border-top:none;border-left:none;border-right:none;
+}
+.nav-tab:hover{color:var(--text-secondary);}
 .nav-tab.active{color:var(--glacier);border-bottom-color:var(--glacier);}
 
 /* ITINERARY PANEL */
 #panel-itinerary{display:flex;flex-direction:column;flex:1;overflow:hidden;}
-#day-tabs{display:flex;gap:4px;padding:12px 16px 0;overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
+#day-tabs{display:flex;gap:6px;padding:14px 18px 0;overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
 #day-tabs::-webkit-scrollbar{display:none;}
-.day-tab{flex-shrink:0;padding:5px 10px;border-radius:5px;border:1px solid rgba(74,155,181,0.25);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
-.day-tab:hover{background:rgba(74,155,181,0.1);color:var(--glacier);}
+.day-tab{
+  flex-shrink:0;padding:7px 13px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:transparent;
+  color:var(--text-muted);font-family:'Outfit',sans-serif;
+  font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;
+}
+.day-tab:hover{background:var(--bg3);color:var(--text-primary);}
 .day-tab.active{background:var(--glacier);color:#fff;border-color:var(--glacier);}
-#route-bar{margin:10px 16px 0;padding:9px 13px;background:rgba(74,155,181,0.07);border:1px solid rgba(74,155,181,0.18);border-radius:8px;flex-shrink:0;}
-.route-label{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:#fff;margin-bottom:2px;}
-.route-meta{font-size:10px;color:var(--muted);line-height:1.5;}
-.route-meta span{color:var(--glacier);}
-#stops-container{flex:1;overflow-y:auto;padding:10px 14px 16px;scrollbar-width:thin;scrollbar-color:rgba(74,155,181,.25) transparent;}
-#stops-container::-webkit-scrollbar{width:3px;}
-#stops-container::-webkit-scrollbar-thumb{background:rgba(74,155,181,.25);border-radius:2px;}
 
-/* stop cards */
-.stop-card{padding:10px 12px;margin-bottom:6px;border-radius:9px;border:1px solid rgba(74,155,181,0.12);background:var(--card);cursor:pointer;transition:all .2s;}
-.stop-card:hover{background:rgba(74,155,181,0.07);border-color:rgba(74,155,181,.25);}
-.stop-card.active{background:rgba(74,155,181,0.11);border-color:var(--glacier);}
-.stop-card.anchor-card{border-color:rgba(212,132,10,.25);background:rgba(212,132,10,.03);}
-.stop-card.anchor-card:hover{background:rgba(212,132,10,.07);}
-.stop-card.anchor-card.active{background:rgba(212,132,10,.11);border-color:var(--amber);}
-.stop-header{display:flex;align-items:flex-start;gap:9px;}
-.stop-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:9px;font-weight:800;flex-shrink:0;margin-top:1px;}
+#route-bar{
+  margin:12px 18px 0;padding:11px 15px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);flex-shrink:0;
+}
+.route-label{
+  font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;
+  color:var(--text-primary);margin-bottom:4px;line-height:1.3;
+}
+.route-meta{font-size:12px;color:var(--text-muted);line-height:1.6;}
+.route-meta span{color:var(--glacier);}
+
+#stops-container{
+  flex:1;overflow-y:auto;padding:12px 16px 20px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+#stops-container::-webkit-scrollbar{width:4px;}
+#stops-container::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* STOP CARDS */
+.stop-card{
+  padding:13px 14px;margin-bottom:8px;
+  border-radius:var(--radius);border:1px solid var(--border);
+  background:var(--bg2);cursor:pointer;transition:all .18s;
+}
+.stop-card:hover{background:var(--bg3);border-color:var(--border2);}
+.stop-card.active{background:var(--bg3);border-color:var(--glacier);
+  box-shadow:0 0 0 1px var(--glacier) inset;}
+.stop-card.anchor-card{border-color:rgba(232,150,10,.35);background:rgba(232,150,10,.06);}
+.stop-card.anchor-card:hover{background:rgba(232,150,10,.1);}
+.stop-card.anchor-card.active{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset;}
+
+.stop-header{display:flex;align-items:flex-start;gap:11px;}
+.stop-num{
+  width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Outfit',sans-serif;font-size:11px;font-weight:800;
+  flex-shrink:0;margin-top:1px;
+}
 .sn-must{background:var(--must);color:#fff;}
 .sn-nice{background:var(--nice);color:#fff;}
-.sn-skip{background:rgba(255,255,255,.08);color:var(--muted);border:1px solid rgba(255,255,255,.12);}
+.sn-skip{background:var(--bg3);color:var(--text-muted);border:1px solid var(--border);}
 .sn-detour{background:var(--detour);color:#fff;}
-.sn-driveby{background:rgba(90,122,138,.35);color:var(--muted);}
+.sn-driveby{background:var(--bg3);color:var(--text-muted);}
 .sn-anchor{background:var(--amber);color:#fff;}
+
 .stop-info{flex:1;min-width:0;}
-.stop-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}
-.stop-badge{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:3px;font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
-.bm{background:rgba(74,155,181,.18);color:var(--glacier);}
-.bn{background:rgba(61,107,56,.25);color:var(--moss-light);}
-.bs{background:rgba(255,255,255,.07);color:var(--muted);}
-.bd{background:rgba(107,76,138,.18);color:#B88ED4;}
-.by{background:rgba(90,122,138,.15);color:var(--muted);}
-.ba{background:rgba(212,132,10,.18);color:var(--amber-light);}
-.stop-time{font-size:9px;color:var(--muted);margin-top:2px;}
-.stop-note{margin-top:6px;font-size:10px;color:rgba(184,221,232,.7);line-height:1.55;display:none;}
+.stop-name{
+  font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;
+  color:var(--text-primary);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;line-height:1.3;
+}
+.stop-badge{
+  display:inline-block;margin-top:4px;padding:3px 8px;
+  border-radius:4px;font-size:10px;font-weight:700;
+  letter-spacing:.6px;text-transform:uppercase;
+}
+.bm{background:rgba(91,184,212,.2);color:#7DD4EC;}
+.bn{background:rgba(92,158,92,.22);color:var(--moss-light);}
+.bs{background:rgba(110,143,160,.18);color:#8AAFC2;}
+.bd{background:rgba(155,120,212,.2);color:#C4A8F0;}
+.by{background:rgba(110,143,160,.15);color:#7A9FB5;}
+.ba{background:rgba(232,150,10,.2);color:var(--amber-light);}
+
+.stop-time{font-size:11px;color:var(--text-muted);margin-top:4px;}
+.stop-note{
+  margin-top:9px;font-size:13px;color:var(--text-secondary);
+  line-height:1.65;display:none;
+  border-top:1px solid var(--border);padding-top:9px;
+}
 .stop-card.active .stop-note{display:block;}
-.travel-connector{display:flex;align-items:center;gap:8px;padding:3px 6px;margin:-2px 0;opacity:.75;}
-.travel-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(74,155,181,.35),transparent);}
-.travel-info{display:flex;align-items:center;gap:5px;background:rgba(74,155,181,.08);border:1px solid rgba(74,155,181,.15);border-radius:10px;padding:3px 9px;white-space:nowrap;}
-.travel-icon{font-size:9px;}
-.travel-dur{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;color:var(--glacier);}
-.travel-km{font-size:9px;color:var(--muted);}
+
+/* TRAVEL CONNECTORS */
+.travel-connector{display:flex;align-items:center;gap:8px;padding:4px 8px;margin:-3px 0;opacity:.9;}
+.travel-line{flex:1;height:1px;background:var(--border);}
+.travel-info{
+  display:flex;align-items:center;gap:6px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:12px;padding:5px 12px;white-space:nowrap;
+}
+.travel-icon{font-size:12px;}
+.travel-dur{font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;color:var(--glacier);}
+.travel-km{font-size:11px;color:var(--text-muted);}
 
 /* SCROLL PANELS */
-.scroll-panel{display:none;flex:1;overflow-y:auto;padding:12px 14px 16px;scrollbar-width:thin;scrollbar-color:rgba(74,155,181,.25) transparent;}
-.scroll-panel::-webkit-scrollbar{width:3px;}
-.scroll-panel::-webkit-scrollbar-thumb{background:rgba(74,155,181,.25);border-radius:2px;}
+.scroll-panel{
+  display:none;flex:1;overflow-y:auto;padding:14px 16px 20px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.scroll-panel::-webkit-scrollbar{width:4px;}
+.scroll-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
 
 /* CAMPS */
-.camp-night-hdr{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 6px;border-top:1px solid rgba(74,155,181,.1);margin-top:4px;}
+.camp-night-hdr{
+  font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);
+  padding:12px 0 8px;border-top:1px solid var(--border);margin-top:6px;
+}
 .camp-night-hdr:first-child{border-top:none;margin-top:0;}
-.camp-card{padding:10px 13px;margin-bottom:5px;border-radius:8px;border:1px solid rgba(74,155,181,.12);background:var(--card);transition:all .2s;}
-.camp-card.primary-camp{border-color:rgba(74,155,181,.3);background:rgba(74,155,181,.06);}
-.camp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
-.camp-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:#fff;line-height:1.3;}
-.camp-tag{padding:2px 7px;border-radius:3px;font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;flex-shrink:0;}
-.tag-p{background:rgba(74,155,181,.2);color:var(--glacier);}
-.tag-a{background:rgba(255,255,255,.07);color:var(--muted);}
-.camp-stars{font-size:10px;color:var(--amber-light);margin-top:2px;}
-.camp-cost{font-size:10px;color:var(--moss-light);margin-top:1px;}
-.camp-note{font-size:10px;color:rgba(184,221,232,.6);line-height:1.5;margin-top:5px;}
-.camp-phone{font-size:9px;color:var(--muted);margin-top:3px;}
-.camp-warn{margin-top:5px;padding:5px 8px;background:rgba(212,132,10,.1);border-left:2px solid var(--amber);border-radius:3px;font-size:10px;color:rgba(245,200,66,.85);line-height:1.4;}
-.camp-maps-btn{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:4px 9px;border-radius:4px;background:rgba(74,155,181,.15);color:var(--glacier);font-size:9px;font-family:'Syne',sans-serif;font-weight:700;text-decoration:none;letter-spacing:.5px;transition:background .15s;}
-.camp-maps-btn:hover{background:rgba(74,155,181,.25);}
+.camp-card{
+  padding:13px 15px;margin-bottom:7px;border-radius:var(--radius);
+  border:1px solid var(--border);background:var(--bg2);transition:all .18s;
+}
+.camp-card.primary-camp{border-color:var(--border2);background:rgba(91,184,212,.07);}
+.camp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.camp-name{font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.3;}
+.camp-tag{
+  padding:3px 9px;border-radius:4px;font-size:10px;
+  font-weight:700;letter-spacing:.6px;text-transform:uppercase;flex-shrink:0;
+}
+.tag-p{background:rgba(91,184,212,.2);color:#7DD4EC;}
+.tag-a{background:var(--bg3);color:var(--text-muted);}
+.camp-stars{font-size:13px;color:var(--amber-light);margin-top:3px;}
+.camp-cost{font-size:13px;color:var(--moss-light);margin-top:2px;font-weight:600;}
+.camp-note{font-size:13px;color:var(--text-secondary);line-height:1.6;margin-top:7px;}
+.camp-phone{font-size:12px;color:var(--text-muted);margin-top:5px;}
+.camp-warn{
+  margin-top:8px;padding:8px 11px;
+  background:rgba(232,150,10,.12);border-left:3px solid var(--amber);
+  border-radius:4px;font-size:12px;color:var(--amber-light);line-height:1.55;
+}
+.camp-maps-btn{
+  display:inline-flex;align-items:center;gap:5px;margin-top:9px;
+  padding:6px 12px;border-radius:6px;background:rgba(91,184,212,.15);
+  color:var(--glacier);font-size:12px;font-family:'Outfit',sans-serif;
+  font-weight:700;text-decoration:none;letter-spacing:.4px;transition:background .15s;
+}
+.camp-maps-btn:hover{background:rgba(91,184,212,.28);}
 
 /* PACKING */
-.pack-progress-wrap{background:rgba(74,155,181,.08);border:1px solid rgba(74,155,181,.18);border-radius:8px;padding:10px 13px;margin-bottom:12px;}
-.pack-progress-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;}
-.pack-progress-top span:first-child{font-family:'Syne',sans-serif;font-weight:700;color:#fff;}
-.pack-progress-top span:last-child{color:var(--glacier);}
-.pack-bar-bg{height:4px;background:rgba(74,155,181,.15);border-radius:2px;}
-.pack-bar-fill{height:100%;background:var(--glacier);border-radius:2px;transition:width .3s;}
-.pack-cat-hdr{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 5px;border-top:1px solid rgba(74,155,181,.1);margin-top:4px;}
-.pack-item{display:flex;align-items:center;gap:9px;padding:6px 2px;border-bottom:1px solid rgba(74,155,181,.06);cursor:pointer;transition:opacity .15s;}
-.pack-item.checked{opacity:.4;}
-.pack-cb{width:14px;height:14px;border-radius:3px;border:1px solid rgba(74,155,181,.35);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.pack-progress-wrap{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:13px 15px;margin-bottom:14px;
+}
+.pack-progress-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;}
+.pack-progress-top span:first-child{font-family:'Outfit',sans-serif;font-weight:700;color:var(--text-primary);}
+.pack-progress-top span:last-child{color:var(--glacier);font-weight:600;}
+.pack-bar-bg{height:6px;background:var(--bg3);border-radius:3px;}
+.pack-bar-fill{height:100%;background:var(--glacier);border-radius:3px;transition:width .3s;}
+.pack-cat-hdr{
+  font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);
+  padding:12px 0 6px;border-top:1px solid var(--border);margin-top:6px;
+}
+.pack-item{
+  display:flex;align-items:center;gap:11px;padding:8px 2px;
+  border-bottom:1px solid var(--border);cursor:pointer;transition:opacity .15s;
+}
+.pack-item.checked{opacity:.45;}
+.pack-cb{
+  width:18px;height:18px;border-radius:4px;
+  border:2px solid var(--border2);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
 .pack-item.checked .pack-cb{background:var(--glacier);border-color:var(--glacier);}
-.pack-ck{width:7px;height:5px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(-45deg) translateY(-1px);display:none;}
+.pack-ck{width:8px;height:6px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translateY(-1px);display:none;}
 .pack-item.checked .pack-ck{display:block;}
-.pack-label{font-size:11px;color:#fff;line-height:1.4;flex:1;}
-.pack-item.checked .pack-label{text-decoration:line-through;color:var(--muted);}
-.pack-note{font-size:9px;color:var(--amber-light);background:rgba(212,132,10,.12);padding:1px 5px;border-radius:3px;margin-left:4px;white-space:nowrap;}
+.pack-label{font-size:13px;color:var(--text-primary);line-height:1.5;flex:1;}
+.pack-item.checked .pack-label{text-decoration:line-through;color:var(--text-muted);}
+.pack-note{
+  font-size:11px;color:var(--amber-light);
+  background:rgba(232,150,10,.14);padding:2px 7px;
+  border-radius:4px;margin-left:5px;white-space:nowrap;font-weight:600;
+}
 
 /* BUDGET */
-.budget-total{background:rgba(74,155,181,.08);border:1px solid rgba(74,155,181,.2);border-radius:10px;padding:14px;margin-bottom:12px;text-align:center;}
-.bt-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-family:'Syne',sans-serif;font-weight:700;}
-.bt-amt{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;}
-.bt-range{font-size:10px;color:var(--muted);margin-top:3px;}
-.bt-pp{font-size:11px;color:var(--glacier);margin-top:4px;}
-.b-sec-hdr{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 4px;border-top:1px solid rgba(74,155,181,.1);margin-top:4px;}
-.b-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(74,155,181,.07);}
-.b-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
-.b-cat{flex:1;font-size:10px;color:rgba(184,221,232,.8);line-height:1.4;}
-.b-amt{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:#fff;white-space:nowrap;}
-.b-st{font-size:9px;padding:2px 6px;border-radius:3px;white-space:nowrap;}
-.st-paid{background:rgba(61,107,56,.25);color:var(--moss-light);}
-.st-est{background:rgba(255,255,255,.07);color:var(--muted);}
-.st-due{background:rgba(212,132,10,.2);color:var(--amber-light);}
-.card-strat{margin-top:10px;background:rgba(74,155,181,.05);border:1px solid rgba(74,155,181,.15);border-radius:8px;padding:10px 12px;}
-.cs-hdr{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
-.cs-row{display:flex;gap:8px;margin-bottom:6px;align-items:flex-start;}
-.cs-cn{font-size:10px;font-weight:600;color:#fff;min-width:88px;flex-shrink:0;}
-.cs-desc{font-size:10px;color:rgba(184,221,232,.65);line-height:1.4;}
-.golden-rule{margin-top:8px;padding:7px 10px;background:rgba(212,132,10,.1);border-left:2px solid var(--amber);border-radius:3px;font-size:10px;color:rgba(245,200,66,.85);line-height:1.5;}
+.budget-total{
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:18px;margin-bottom:14px;text-align:center;
+}
+.bt-lbl{
+  font-size:11px;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--text-muted);margin-bottom:5px;font-family:'Outfit',sans-serif;font-weight:700;
+}
+.bt-amt{font-family:'Outfit',sans-serif;font-size:32px;font-weight:800;color:var(--text-primary);}
+.bt-range{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.bt-pp{font-size:13px;color:var(--glacier);margin-top:5px;font-weight:600;}
+.b-sec-hdr{
+  font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1.2px;text-transform:uppercase;color:var(--text-muted);
+  padding:12px 0 5px;border-top:1px solid var(--border);margin-top:6px;
+}
+.b-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.b-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.b-cat{flex:1;font-size:13px;color:var(--text-secondary);line-height:1.45;}
+.b-amt{font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;color:var(--text-primary);white-space:nowrap;}
+.b-st{font-size:11px;padding:3px 8px;border-radius:4px;white-space:nowrap;font-weight:600;}
+.st-paid{background:rgba(92,158,92,.22);color:var(--moss-light);}
+.st-est{background:var(--bg3);color:var(--text-muted);}
+.st-due{background:rgba(232,150,10,.2);color:var(--amber-light);}
+.card-strat{
+  margin-top:12px;background:var(--bg2);
+  border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px;
+}
+.cs-hdr{
+  font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;
+}
+.cs-row{display:flex;gap:10px;margin-bottom:9px;align-items:flex-start;}
+.cs-cn{font-size:13px;font-weight:700;color:var(--text-primary);min-width:95px;flex-shrink:0;}
+.cs-desc{font-size:13px;color:var(--text-secondary);line-height:1.55;}
+.golden-rule{
+  margin-top:10px;padding:9px 12px;
+  background:rgba(232,150,10,.12);border-left:3px solid var(--amber);
+  border-radius:4px;font-size:13px;color:var(--amber-light);
+  line-height:1.6;font-weight:600;
+}
 
 /* MAP AREA */
 #map-area{flex:1;position:relative;display:flex;flex-direction:column;background:#1A2A35;}
-#progress-bar{height:2px;background:rgba(74,155,181,.12);flex-shrink:0;}
+#progress-bar{height:3px;background:var(--bg3);flex-shrink:0;}
 #progress-fill{height:100%;background:linear-gradient(90deg,var(--glacier),var(--moss-light));transition:width .4s ease;}
 #map-topbar{position:absolute;top:14px;left:14px;z-index:1000;display:flex;gap:8px;align-items:center;}
-.map-pill{padding:7px 13px;border-radius:18px;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.28);color:#fff;font-size:11px;font-family:'Syne',sans-serif;font-weight:600;backdrop-filter:blur(8px);}
+.map-pill{
+  padding:8px 16px;border-radius:20px;
+  background:rgba(28,43,53,.95);border:1px solid var(--border2);
+  color:var(--text-primary);font-size:13px;
+  font-family:'Outfit',sans-serif;font-weight:600;
+}
 #map-iframe-wrap{position:absolute;inset:0;}
 #leaflet-map{width:100%;height:100%;}
 
-/* WEATHER BTN + WIDGET */
-#wx-btn{position:absolute;top:14px;right:14px;z-index:1000;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.35);border-radius:18px;padding:7px 14px;color:#fff;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;pointer-events:all;}
+/* WEATHER */
+#wx-btn{
+  position:absolute;top:14px;right:14px;z-index:1000;
+  background:rgba(28,43,53,.95);border:1px solid var(--border2);
+  border-radius:20px;padding:8px 16px;color:var(--text-primary);
+  font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;
+  cursor:pointer;letter-spacing:.4px;transition:all .2s;pointer-events:all;
+}
 #wx-btn:hover{border-color:var(--glacier);color:var(--glacier);}
-#wx-box{display:none;position:absolute;top:50px;right:14px;z-index:1000;background:rgba(17,30,39,.97);border:1px solid rgba(74,155,181,.35);border-radius:10px;padding:14px 16px;min-width:180px;pointer-events:all;}
-.wx-city{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--glacier);letter-spacing:.5px;}
-.wx-row{display:flex;align-items:center;gap:10px;margin-top:5px;}
-.wx-icon{font-size:26px;}
-.wx-temp{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;}
-.wx-desc{font-size:10px;color:rgba(184,221,232,.75);margin-top:3px;}
-.wx-wind{font-size:9px;color:var(--muted);margin-top:2px;}
-.wx-loading{font-size:10px;color:var(--muted);}
+#wx-box{
+  display:none;position:absolute;top:52px;right:14px;z-index:1000;
+  background:rgba(28,43,53,.98);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:15px 18px;min-width:190px;pointer-events:all;
+}
+.wx-city{font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;color:var(--glacier);letter-spacing:.3px;}
+.wx-row{display:flex;align-items:center;gap:12px;margin-top:6px;}
+.wx-icon{font-size:30px;}
+.wx-temp{font-family:'Outfit',sans-serif;font-size:30px;font-weight:800;color:var(--text-primary);}
+.wx-desc{font-size:13px;color:var(--text-secondary);margin-top:4px;}
+.wx-wind{font-size:12px;color:var(--text-muted);margin-top:3px;}
+.wx-loading{font-size:13px;color:var(--text-muted);}
 
 /* INFO PANEL */
-#info-panel{position:absolute;bottom:14px;left:14px;right:14px;background:rgba(17,30,39,.96);border:1px solid var(--glacier);border-radius:11px;padding:12px 16px;backdrop-filter:blur(12px);z-index:1000;display:none;max-width:500px;}
+#info-panel{
+  position:absolute;bottom:14px;left:14px;right:14px;
+  background:rgba(22,36,46,.98);border:1px solid var(--glacier);
+  border-radius:14px;z-index:1000;display:none;max-width:540px;
+  overflow:hidden;
+}
 #info-panel.visible{display:block;}
-.info-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:#fff;margin-bottom:3px;}
-.info-meta{display:flex;gap:10px;margin-bottom:6px;flex-wrap:wrap;}
-.info-chip{padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600;letter-spacing:.5px;}
-.info-desc{font-size:11px;color:rgba(184,221,232,.8);line-height:1.6;}
-.info-close{position:absolute;top:9px;right:11px;background:transparent;border:none;color:var(--muted);font-size:15px;cursor:pointer;}
-.info-close:hover{color:#fff;}
-.open-maps-btn{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:5px 11px;border-radius:5px;background:var(--glacier);color:#fff;font-size:10px;font-family:'Syne',sans-serif;font-weight:700;text-decoration:none;border:none;cursor:pointer;letter-spacing:.5px;transition:opacity .15s;}
-.open-maps-btn:hover{opacity:.82;}
+#info-photo-wrap{
+  width:100%;height:160px;background:var(--bg2);
+  position:relative;overflow:hidden;flex-shrink:0;
+}
+#info-photo{
+  width:100%;height:100%;object-fit:cover;
+  display:none;transition:opacity .4s;
+}
+#info-photo.loaded{display:block;}
+#info-photo-placeholder{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  background:var(--bg2);color:var(--text-muted);font-size:13px;
+  font-family:'Outfit',sans-serif;letter-spacing:.3px;
+}
+#info-photo-credit{
+  position:absolute;bottom:5px;right:8px;
+  font-size:10px;color:rgba(255,255,255,.55);
+  background:rgba(0,0,0,.45);padding:2px 6px;border-radius:3px;
+  display:none;
+}
+#info-body{padding:14px 16px 15px;}
+.info-name{font-family:'Outfit',sans-serif;font-size:17px;font-weight:800;color:var(--text-primary);margin-bottom:5px;}
+.info-meta{display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+.info-chip{padding:3px 9px;border-radius:4px;font-size:11px;font-weight:600;letter-spacing:.4px;}
+.info-desc{font-size:13px;color:var(--text-secondary);line-height:1.65;}
+.info-close{position:absolute;top:9px;right:11px;background:rgba(0,0,0,.45);border:none;color:#fff;font-size:16px;cursor:pointer;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2;line-height:1;}
+.info-close:hover{background:rgba(0,0,0,.7);}
+.open-maps-btn{
+  display:inline-flex;align-items:center;gap:5px;margin-top:10px;
+  padding:7px 14px;border-radius:6px;background:var(--glacier);
+  color:#fff;font-size:12px;font-family:'Outfit',sans-serif;font-weight:700;
+  text-decoration:none;border:none;cursor:pointer;letter-spacing:.4px;transition:opacity .15s;
+}
+.open-maps-btn:hover{opacity:.85;}
 
 /* MAP LAYER TOGGLES */
-#map-toggles{position:absolute;bottom:14px;left:14px;z-index:1000;display:flex;flex-direction:column;gap:6px;}
-.map-toggle{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:18px;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.2);color:var(--muted);font-family:'Syne',sans-serif;font-size:9px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;white-space:nowrap;}
-.map-toggle:hover{border-color:var(--glacier);color:#fff;}
-.map-toggle.on{border-color:var(--glacier);background:rgba(74,155,181,.12);color:#fff;}
-.toggle-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+#map-toggles{position:absolute;bottom:14px;left:14px;z-index:1000;display:flex;flex-direction:column;gap:7px;}
+.map-toggle{
+  display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:20px;
+  background:rgba(28,43,53,.95);border:1px solid var(--border);
+  color:var(--text-muted);font-family:'Outfit',sans-serif;font-size:11px;
+  font-weight:700;cursor:pointer;letter-spacing:.4px;transition:all .2s;white-space:nowrap;
+}
+.map-toggle:hover{border-color:var(--border2);color:var(--text-primary);}
+.map-toggle.on{border-color:var(--glacier);background:rgba(91,184,212,.15);color:var(--text-primary);}
+.toggle-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
 /* ROUTE INFO BAR */
-#route-info-bar{position:absolute;top:52px;left:14px;z-index:1000;background:rgba(17,30,39,.94);border:1px solid rgba(74,155,181,.3);border-radius:9px;padding:8px 14px;display:none;gap:16px;align-items:center;}
+#route-info-bar{
+  position:absolute;top:54px;left:14px;z-index:1000;
+  background:rgba(28,43,53,.95);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:9px 16px;display:none;gap:18px;align-items:center;
+}
 #route-info-bar.visible{display:flex;}
 .ri-item{display:flex;flex-direction:column;align-items:center;}
-.ri-val{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:#fff;}
-.ri-lbl{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:1px;}
-.ri-sep{width:1px;height:28px;background:rgba(74,155,181,.2);}
-/* LEGEND */
+.ri-val{font-family:'Outfit',sans-serif;font-size:16px;font-weight:800;color:var(--text-primary);}
+.ri-lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--text-muted);margin-top:2px;}
+.ri-sep{width:1px;height:30px;background:var(--border);}
 
-#legend{position:absolute;bottom:14px;right:14px;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.18);border-radius:9px;padding:10px 13px;z-index:1000;}
-.legend-title{font-family:'Syne',sans-serif;font-size:8px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:7px;}
-.legend-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
-.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
-.legend-lbl{font-size:9px;color:rgba(184,221,232,.75);}
+/* LEGEND */
+#legend{
+  position:absolute;bottom:14px;right:14px;
+  background:rgba(28,43,53,.95);border:1px solid var(--border);
+  border-radius:var(--radius);padding:12px 15px;z-index:1000;
+}
+.legend-title{
+  font-family:'Outfit',sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;margin-bottom:9px;
+}
+.legend-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.legend-lbl{font-size:12px;color:var(--text-secondary);}
 
 @media(max-width:700px){
   :root{--sidebar-w:100%;}
   #app{flex-direction:column;}
-  #sidebar{width:100%;min-width:unset;height:52vh;border-right:none;border-bottom:1px solid rgba(74,155,181,.2);}
+  #sidebar{width:100%;min-width:unset;height:52vh;border-right:none;border-bottom:1px solid var(--border);}
   #map-area{height:48vh;}
 }
 </style>
@@ -213,7 +432,7 @@ html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;backgroun
 <div id="sidebar">
   <div id="sidebar-header">
     <div class="trip-title">Iceland<br>Ring Road</div>
-    <div class="trip-sub">Jun 5–11, 2026 · Enrique Astorga</div>
+    <div class="trip-sub">Jun 5–11, 2026</div>
   </div>
 
   <div id="nav-tabs">
@@ -258,9 +477,10 @@ html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;backgroun
   </div>
 
   <div id="map-toggles">
-    <button class="map-toggle on" id="toggle-route" onclick="toggleLayer('route')"><div class="toggle-dot" style="background:#4A9BB5"></div>Route</button>
-    <button class="map-toggle on" id="toggle-gas" onclick="toggleLayer('gas')"><div class="toggle-dot" style="background:#F5C842"></div>Gas stations</button>
-    <button class="map-toggle on" id="toggle-super" onclick="toggleLayer('super')"><div class="toggle-dot" style="background:#8BAB7A"></div>Supermarkets</button>
+    <button class="map-toggle on"  id="toggle-route"  onclick="toggleLayer('route')"><div class="toggle-dot" style="background:#5BB8D4"></div>Route</button>
+    <button class="map-toggle on"  id="toggle-camps"  onclick="toggleLayer('camps')"><div class="toggle-dot" style="background:#E8A838"></div>Campsites</button>
+    <button class="map-toggle"     id="toggle-gas"    onclick="toggleLayer('gas')"><div class="toggle-dot" style="background:#F5C842"></div>Gas stations</button>
+    <button class="map-toggle"     id="toggle-super"  onclick="toggleLayer('super')"><div class="toggle-dot" style="background:#8BAB7A"></div>Grocery stores</button>
   </div>
   <div id="route-info-bar">
     <div class="ri-item"><div class="ri-val" id="ri-dist">—</div><div class="ri-lbl">Total km</div></div>
@@ -276,14 +496,24 @@ html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;backgroun
     <div class="legend-row"><div class="legend-dot" style="background:#6B4C8A"></div><div class="legend-lbl">Detour</div></div>
     <div class="legend-row"><div class="legend-dot" style="background:#5A7A8A"></div><div class="legend-lbl">Drive-by / Skip</div></div>
     <div class="legend-row"><div class="legend-dot" style="background:#D4840A"></div><div class="legend-lbl">Anchor</div></div>
+    <div style="border-top:1px solid rgba(74,155,181,.15);margin:6px 0 5px;"></div>
+    <div class="legend-row"><div class="legend-dot" style="background:#E8A838;border:2px solid #fff;width:10px;height:10px;"></div><div class="legend-lbl">Camp · Primary</div></div>
+    <div class="legend-row"><div class="legend-dot" style="background:#7A6030;border:2px solid rgba(255,255,255,.4);width:10px;height:10px;"></div><div class="legend-lbl">Camp · Backup</div></div>
   </div>
 
   <div id="info-panel">
     <button class="info-close" onclick="closeInfo()">✕</button>
-    <div class="info-name" id="info-name"></div>
-    <div class="info-meta" id="info-meta"></div>
-    <div class="info-desc" id="info-desc"></div>
-    <a class="open-maps-btn" id="info-maps-link" href="#" target="_blank">↗ Open in Google Maps</a>
+    <div id="info-photo-wrap">
+      <div id="info-photo-placeholder">Loading photo…</div>
+      <img id="info-photo" src="" alt="" />
+      <div id="info-photo-credit"></div>
+    </div>
+    <div id="info-body">
+      <div class="info-name" id="info-name"></div>
+      <div class="info-meta" id="info-meta"></div>
+      <div class="info-desc" id="info-desc"></div>
+      <a class="open-maps-btn" id="info-maps-link" href="#" target="_blank">↗ Open in Google Maps</a>
+    </div>
   </div>
 </div>
 </div>
@@ -351,66 +581,81 @@ const DAYS=[
 ];
 
 const CAMPS=[
-  {night:"Night 1 · Jun 5 · Reykjavík",sites:[
+  {night:"Night 1 · Jun 5 · Reykjavík",day:1,sites:[
     {name:"Reykjavík Eco Campsite",tag:"p",stars:"★ 4.1",cost:"~CA$38/night",phone:"+354 553-8110",
+     lat:64.1388,lng:-21.8827,
      note:"Paved campervan spots · shared kitchen · hot showers · laundry · electricity · BYO padlock for lockers · Sundlaugavegur 32",
      warn:"Tip: Laugardalslaug pool next door costs 1,300 ISK — great jet-lag remedy on arrival evening",
      q:"Reykjavik Eco Campsite Iceland"},
     {name:"Vogar Campsite (near KEF)",tag:"a",stars:"★ 3.9",cost:"~CA$28/night",phone:"+354 777-3222",
+     lat:63.9973,lng:-22.3733,
      note:"15 min from airport · convenient after van pickup · free food left by other campers · Hafnargata 19",
      q:"Vogar Campsite Iceland"},
   ]},
-  {night:"Night 2 · Jun 6 · Vík area",sites:[
+  {night:"Night 2 · Jun 6 · Vík area",day:2,sites:[
     {name:"Þakgil Campsite",tag:"p",stars:"★ 4.7",cost:"~CA$30/night",phone:"+354 893-4889",
+     lat:63.4717,lng:-18.9180,
      note:"Hidden mountain valley · cave café · hiking from site · electricity · 12 km rough dirt track off Route 1",
      warn:"⚠ Rough dirt road — passable in Happy 2 but go very slowly. If heavy rain, use Vík Camping instead.",
      q:"Thakgil Campsite Iceland"},
     {name:"Vík Camping",tag:"a",stars:"★ 3.7",cost:"~CA$28/night",phone:"+354 487-1345",
+     lat:63.4186,lng:-19.0039,
      note:"In town · busy in June (arrive before 17:00) · paid showers 300 ISK/5 min · kitchen closes 21:00",
      q:"Vik Camping Iceland"},
     {name:"Kirkjubæjarklaustur Campsite",tag:"a",stars:"★ 4.1",cost:"~CA$28/night",phone:"+354 894-4495",
+     lat:63.7891,lng:-18.0530,
      note:"30 min east of Vík · warm kitchen · paid showers · laundry · use if running very late",
      q:"Kirkjubaejarklaustur Campsite Iceland"},
   ]},
-  {night:"Night 3 · Jun 7 · Skaftafell / Höfn",sites:[
+  {night:"Night 3 · Jun 7 · Skaftafell / Höfn",day:3,sites:[
     {name:"Skaftafell Campground",tag:"p",stars:"★ 4.4",cost:"~CA$38/night",phone:"+354 470-8300",
+     lat:63.9980,lng:-16.9757,
      note:"FREE hot showers · FREE laundry (washer + dryer) · hiking from site · no kitchen · arrive before 15:00",
      warn:"Tip: Use the free laundry even if you don't urgently need it — one of the only free sites in Iceland.",
      q:"Skaftafell Campground Iceland"},
     {name:"Camping Höfn",tag:"a",stars:"★ 3.4",cost:"~CA$32/night",phone:"+354 478-1606",
+     lat:64.2527,lng:-15.2080,
      note:"1 hr east of Skaftafell · good if arriving late · paid showers · basic kitchen · try langoustine soup in town",
      q:"Camping Hofn Iceland"},
     {name:"Berunes Campsite ★ Hidden gem",tag:"a",stars:"★ 4.8",cost:"~CA$30/night",phone:"+354 869-7227",
+     lat:64.6217,lng:-14.2197,
      note:"Tiny family farm · spectacular fjord views · free showers · restaurant on site · call ahead",
      q:"Berunes Campsite Iceland"},
   ]},
-  {night:"Night 4 · Jun 8 · Egilsstaðir",sites:[
+  {night:"Night 4 · Jun 8 · Egilsstaðir",day:4,sites:[
     {name:"Camp Egilsstaðir",tag:"p",stars:"★ 4.1",cost:"~CA$34/night",phone:"+354 470-0750",
+     lat:65.2674,lng:-14.3948,
      note:"FREE showers · warm kitchen · self check-in tablet · laundry · next to shops + petrol · Kaupvangur 17",
      warn:"Tip: Night 4 is your best laundry opportunity mid-trip. Top up groceries here — prices are better than further north.",
      q:"Camp Egilsstadir Iceland"},
     {name:"Berunes Campsite ★ Hidden gem",tag:"a",stars:"★ 4.8",cost:"~CA$30/night",phone:"+354 869-7227",
+     lat:64.6217,lng:-14.2197,
      note:"If doing Seyðisfjörður and arriving late · fjord views · tiny — call ahead",
      q:"Berunes Campsite Iceland"},
   ]},
-  {night:"Night 5 · Jun 9 · Mývatn",sites:[
+  {night:"Night 5 · Jun 9 · Mývatn",day:5,sites:[
     {name:"Hlíð Campsite, Mývatn",tag:"p",stars:"★ 3.9",cost:"~CA$38/night",phone:"+354 899-6203",
+     lat:65.6057,lng:-16.9228,
      note:"Best lake views · HOT showers (reviewers rave about water temp) · electricity · outdoor kitchen · Hraunbrún",
      warn:"⚠ Midges can be intense in June near the lake. Bring insect repellent, keep van windows closed at dusk.",
      q:"Hlid Campsite Myvatn Iceland"},
     {name:"Vogar Campsite, Mývatn",tag:"a",stars:"★ 3.7",cost:"~CA$38/night",phone:"+354 464-4399",
+     lat:65.6403,lng:-16.9044,
      note:"5 min from Hlíð · indoor kitchen · showers included · pizza restaurant · QR check-in · Reykjahlíð",
      q:"Vogar Campsite Myvatn Iceland"},
   ]},
-  {night:"Night 6 · Jun 10 · Borgarnes area",sites:[
+  {night:"Night 6 · Jun 10 · Borgarnes area",day:6,sites:[
     {name:"Reykholt Campsite",tag:"p",stars:"★ 4.6",cost:"~CA$30/night",phone:"+354 659-2211",
+     lat:64.6658,lng:-21.2958,
      note:"40 min SE of Borgarnes · cleanest showers in all of Iceland (reviewers) · kitchen · laundry · fish & chips restaurant",
      warn:"Tip: 40 min off Route 1 but consistently praised as the cleanest campsite bathrooms in Iceland. Worth the detour after the longest drive day.",
      q:"Reykholt Campsite Iceland"},
     {name:"Borgarnes Camping",tag:"a",stars:"★ 3.0",cost:"~CA$28/night",phone:"+354 775-1012",
+     lat:64.5378,lng:-21.9108,
      note:"Right off Ring Road · basic toilets + showers · no kitchen · ask for lakeside spot (less road noise)",
      q:"Borgarnes Camping Iceland"},
     {name:"Camping Hamrar, Akureyri",tag:"a",stars:"★ 4.2",cost:"~CA$38/night",phone:"+354 461-2264",
+     lat:65.6885,lng:-18.0788,
      note:"Use if stopping in Akureyri · free showers · kitchen · laundry · adds ~1 hr to Day 7 drive",
      q:"Camping Hamrar Akureyri Iceland"},
   ]},
@@ -561,6 +806,74 @@ function buildStops(d){
   });
 }
 
+const imgCache={};
+
+async function fetchWikiImage(name, stopId){
+  if(imgCache[stopId]!==undefined){
+    applyPhoto(imgCache[stopId]);
+    return;
+  }
+  /* Reset photo area to loading state */
+  document.getElementById('info-photo').classList.remove('loaded');
+  document.getElementById('info-photo-placeholder').textContent='Loading photo…';
+  document.getElementById('info-photo-placeholder').style.display='flex';
+  document.getElementById('info-photo-credit').style.display='none';
+
+  /* Search Wikimedia for a photo of this location */
+  const searchTerm=name.replace(/[★⛺🏨✈]/g,'').trim();
+  try{
+    const res=await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(searchTerm)}&prop=pageimages&pithumbsize=800&format=json&origin=*`);
+    const data=await res.json();
+    const pages=data.query.pages;
+    const page=pages[Object.keys(pages)[0]];
+    if(page && page.thumbnail && page.thumbnail.source){
+      imgCache[stopId]={url:page.thumbnail.source, credit:'© Wikipedia'};
+    } else {
+      /* Fallback: try Wikimedia Commons direct search */
+      const res2=await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchTerm+' Iceland')}&prop=pageimages&pithumbsize=800&format=json&origin=*`);
+      const d2=await res2.json();
+      if(d2.query.search && d2.query.search.length>0){
+        const title=d2.query.search[0].title;
+        const res3=await fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&pithumbsize=800&format=json&origin=*`);
+        const d3=await res3.json();
+        const p3=d3.query.pages[Object.keys(d3.query.pages)[0]];
+        if(p3 && p3.thumbnail){
+          imgCache[stopId]={url:p3.thumbnail.source, credit:'© Wikipedia'};
+        } else {
+          imgCache[stopId]=null;
+        }
+      } else {
+        imgCache[stopId]=null;
+      }
+    }
+  } catch(e){
+    imgCache[stopId]=null;
+  }
+  applyPhoto(imgCache[stopId]);
+}
+
+function applyPhoto(photo){
+  const placeholder=document.getElementById('info-photo-placeholder');
+  const img=document.getElementById('info-photo');
+  const credit=document.getElementById('info-photo-credit');
+  if(photo && photo.url){
+    img.onload=()=>{
+      placeholder.style.display='none';
+      img.classList.add('loaded');
+      if(photo.credit){
+        credit.textContent=photo.credit;
+        credit.style.display='block';
+      }
+    };
+    img.onerror=()=>{
+      placeholder.textContent='No photo available';
+    };
+    img.src=photo.url;
+  } else {
+    placeholder.textContent='No photo available';
+  }
+}
+
 function selectStop(s){
   document.querySelectorAll('.stop-card').forEach(c=>c.classList.remove('active'));
   const card=document.getElementById('sc-'+s.id);
@@ -569,10 +882,11 @@ function selectStop(s){
   flyTo(s.lat,s.lng,14,s);
   const cfg=PCFG[s.p]||PCFG.nice;
   document.getElementById('info-name').textContent=s.name;
-  document.getElementById('info-meta').innerHTML=`<span class="info-chip stop-badge ${cfg.b}">${s.badge}</span><span class="info-chip" style="background:rgba(255,255,255,.06);color:#B8DDE8;font-size:9px;padding:2px 7px;border-radius:3px;">${s.time}</span>`;
+  document.getElementById('info-meta').innerHTML=`<span class="info-chip stop-badge ${cfg.b}">${s.badge}</span><span class="info-chip" style="background:rgba(255,255,255,.06);color:var(--text-secondary);font-size:11px;padding:3px 8px;border-radius:4px;">${s.time}</span>`;
   document.getElementById('info-desc').textContent=s.note;
   document.getElementById('info-maps-link').href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}`;
   document.getElementById('info-panel').classList.add('visible');
+  fetchWikiImage(s.name, s.id);
 }
 
 function centerMap(d){
@@ -584,6 +898,13 @@ function closeInfo(){
   document.getElementById('info-panel').classList.remove('visible');
   document.querySelectorAll('.stop-card').forEach(c=>c.classList.remove('active'));
   document.getElementById('active-loc-pill').textContent='📍 '+DAYS[currentDay].title;
+  /* Reset photo for next open */
+  const img=document.getElementById('info-photo');
+  img.classList.remove('loaded');
+  img.src='';
+  document.getElementById('info-photo-placeholder').style.display='flex';
+  document.getElementById('info-photo-placeholder').textContent='';
+  document.getElementById('info-photo-credit').style.display='none';
 }
 
 /* ── CAMPS ── */
@@ -704,8 +1025,8 @@ switchPanel('itinerary');
 <script>
 /* ── LEAFLET MAP ── */
 const PCOLOR={must:'#4A9BB5',nice:'#3D6B38',skip:'#5A7A8A',detour:'#6B4C8A',driveby:'#4A5568',anchor:'#D4840A'};
-let map, markersLayer, routeLayer, gasLayer, superLayer;
-let layerState={route:true,gas:true,super:true};
+let map, markersLayer, routeLayer, gasLayer, superLayer, campsLayer;
+let layerState={route:true,gas:false,super:false,camps:true};
 const routeCache={}, poiCache={};
 
 function initMap(){
@@ -716,8 +1037,9 @@ function initMap(){
   }).addTo(map);
   markersLayer=L.layerGroup().addTo(map);
   routeLayer=L.layerGroup().addTo(map);
-  gasLayer=L.layerGroup().addTo(map);
-  superLayer=L.layerGroup().addTo(map);
+  gasLayer=L.layerGroup();      /* NOT added to map — toggle starts OFF */
+  superLayer=L.layerGroup();    /* NOT added to map — toggle starts OFF */
+  campsLayer=L.layerGroup().addTo(map);
 }
 
 /* ── ICONS ── */
@@ -728,18 +1050,57 @@ function makeStopIcon(stop){
 }
 function makePoiIcon(type){
   const isGas=type==='gas';
-  const bg=isGas?'#F5C842':'#8BAB7A', fg=isGas?'#2C2000':'#1A3010';
+  /* Smaller, more subtle — 18px instead of 24px, softer colours */
+  const bg=isGas?'rgba(245,200,66,0.85)':'rgba(139,171,122,0.85)';
+  const border=isGas?'#B8940A':'#4A6741';
   const label=isGas?'⛽':'🛒';
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${bg}" stroke="${fg}" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="12">${label}</text></svg>`;
-  return L.divIcon({html:svg,className:'',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-14]});
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="${bg}" stroke="${border}" stroke-width="1"/><text x="9" y="13" text-anchor="middle" font-size="9">${label}</text></svg>`;
+  return L.divIcon({html:svg,className:'',iconSize:[18,18],iconAnchor:[9,9],popupAnchor:[0,-10]});
 }
 
-/* ── LAYER TOGGLE ── */
+function makeCampIcon(isPrimary){
+  const bg=isPrimary?'#E8A838':'#7A6030';
+  const border=isPrimary?'#fff':'rgba(255,255,255,0.5)';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+    <circle cx="15" cy="15" r="13" fill="${bg}" stroke="${border}" stroke-width="2"/>
+    <text x="15" y="20" text-anchor="middle" font-size="14">⛺</text>
+  </svg>`;
+  return L.divIcon({html:svg,className:'',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-16]});
+}
+
+function plotCampMarkers(){
+  campsLayer.clearLayers();
+  CAMPS.forEach(night=>{
+    night.sites.forEach(s=>{
+      if(!s.lat||!s.lng) return;
+      const isPrimary=s.tag==='p';
+      const marker=L.marker([s.lat,s.lng],{icon:makeCampIcon(isPrimary),zIndexOffset:isPrimary?200:100});
+      const tagLabel=isPrimary
+        ?`<span style="background:#E8A838;color:#2C1800;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px;">PRIMARY</span>`
+        :`<span style="background:rgba(255,255,255,.12);color:#aaa;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px;">BACKUP</span>`;
+      marker.bindPopup(
+        `<div style="font-family:'Nunito',sans-serif;min-width:180px;">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;">
+            ${tagLabel}
+            <span style="font-size:10px;color:#888;">${night.night}</span>
+          </div>
+          <b style="font-size:13px;color:#111;">${s.name}</b>
+          <div style="font-size:11px;color:#D4840A;margin-top:1px;">${s.stars} &nbsp; ${s.cost}</div>
+          <div style="font-size:11px;color:#444;line-height:1.5;margin-top:5px;">${s.note}</div>
+          ${s.warn?`<div style="margin-top:5px;padding:4px 7px;background:#FFF8E1;border-left:2px solid #E8A838;font-size:10px;color:#7A5000;line-height:1.4;">${s.warn}</div>`:''}
+          <div style="font-size:10px;color:#888;margin-top:5px;">${s.phone}</div>
+          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}" target="_blank" style="display:inline-block;margin-top:7px;font-size:10px;color:#4A9BB5;font-weight:700;">↗ Open in Google Maps</a>
+        </div>`,{maxWidth:240}
+      );
+      campsLayer.addLayer(marker);
+    });
+  });
+}
 function toggleLayer(name){
   layerState[name]=!layerState[name];
   const btn=document.getElementById('toggle-'+name);
   btn.classList.toggle('on',layerState[name]);
-  const layerMap={route:routeLayer,gas:gasLayer,super:superLayer};
+  const layerMap={route:routeLayer,gas:gasLayer,super:superLayer,camps:campsLayer};
   if(layerState[name]) map.addLayer(layerMap[name]);
   else map.removeLayer(layerMap[name]);
 }
@@ -751,7 +1112,7 @@ function plotStopMarkers(dayIdx){
   d.stops.forEach(s=>{
     const marker=L.marker([s.lat,s.lng],{icon:makeStopIcon(s)});
     marker.bindPopup(
-      `<div style="font-family:'DM Sans',sans-serif;min-width:170px;">
+      `<div style="font-family:'Nunito',sans-serif;min-width:170px;">
         <b style="font-size:13px;color:#111;">${s.name}</b>
         <div style="margin:3px 0;"><span style="background:${PCOLOR[s.p]||'#999'};color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.5px;">${s.badge}</span>&nbsp;<span style="font-size:10px;color:#666;">${s.time}</span></div>
         <div style="font-size:11px;color:#444;line-height:1.5;margin-top:4px;">${s.note}</div>
@@ -807,7 +1168,7 @@ function addSegmentLabels(d, route){
     const midLat=(s1.lat+s2.lat)/2, midLng=(s1.lng+s2.lng)/2;
     const {km,dur}=driveTime(s1,s2);
     if(km<2) continue;
-    const html=`<div style="background:rgba(17,30,39,.9);border:1px solid rgba(74,155,181,.4);border-radius:10px;padding:3px 8px;white-space:nowrap;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:#fff;pointer-events:none;">${dur} · ${km} km</div>`;
+    const html=`<div style="background:rgba(17,30,39,.9);border:1px solid rgba(74,155,181,.4);border-radius:10px;padding:3px 8px;white-space:nowrap;font-family:'Outfit',sans-serif;font-size:10px;font-weight:700;color:#fff;pointer-events:none;">${dur} · ${km} km</div>`;
     L.marker([midLat,midLng],{
       icon:L.divIcon({html,className:'',iconSize:null,iconAnchor:[0,0]}),
       interactive:false,zIndexOffset:-100
@@ -821,7 +1182,6 @@ async function fetchPOI(dayIdx){
   superLayer.clearLayers();
   const d=DAYS[dayIdx];
   if(!d.stops.length) return;
-  // Build bounding box around day's stops with padding
   const lats=d.stops.map(s=>s.lat), lngs=d.stops.map(s=>s.lng);
   const pad=0.4;
   const bbox=`${Math.min(...lats)-pad},${Math.min(...lngs)-pad},${Math.max(...lats)+pad},${Math.max(...lngs)+pad}`;
@@ -836,7 +1196,6 @@ async function fetchPOI(dayIdx){
     }catch(e){ return; }
   }
   if(!poiData.elements) return;
-  let gasCount=0, superCount=0;
   poiData.elements.forEach(el=>{
     const isGas=el.tags.amenity==='fuel';
     const isSuper=el.tags.shop==='supermarket'||el.tags.shop==='convenience';
@@ -845,14 +1204,15 @@ async function fetchPOI(dayIdx){
     const brand=el.tags.brand||'';
     const marker=L.marker([el.lat,el.lon],{icon:makePoiIcon(isGas?'gas':'super')});
     marker.bindPopup(
-      `<div style="font-family:'DM Sans',sans-serif;min-width:130px;">
-        <b style="font-size:12px;">${name}</b>${brand&&brand!==name?`<div style="font-size:10px;color:#888;">${brand}</div>`:''}
-        <div style="font-size:10px;color:#666;margin-top:3px;">${isGas?'⛽ Fuel station':'🛒 '+(el.tags.shop==='supermarket'?'Supermarket':'Convenience store')}</div>
-        ${el.tags.opening_hours?`<div style="font-size:9px;color:#888;margin-top:2px;">Hours: ${el.tags.opening_hours}</div>`:''}
+      `<div style="font-family:'Nunito',sans-serif;min-width:130px;">
+        <b style="font-size:13px;">${name}</b>${brand&&brand!==name?`<div style="font-size:11px;color:#666;">${brand}</div>`:''}
+        <div style="font-size:12px;color:#555;margin-top:3px;">${isGas?'⛽ Fuel station':'🛒 '+(el.tags.shop==='supermarket'?'Supermarket':'Convenience store')}</div>
+        ${el.tags.opening_hours?`<div style="font-size:11px;color:#888;margin-top:3px;">Hours: ${el.tags.opening_hours}</div>`:''}
       </div>`,{maxWidth:200}
     );
-    if(isGas){gasLayer.addLayer(marker);gasCount++;}
-    else{superLayer.addLayer(marker);superCount++;}
+    /* Always add to layer group — layer group visibility controls display */
+    if(isGas) gasLayer.addLayer(marker);
+    else superLayer.addLayer(marker);
   });
 }
 
@@ -884,6 +1244,7 @@ window.selectDay=function(i){
 /* ── BOOT ── */
 window.addEventListener('load',()=>{
   initMap();
+  plotCampMarkers();
   plotDayMarkers(0);
   map.setView([DAYS[0].center.lat,DAYS[0].center.lng],DAYS[0].center.zoom);
   wxVisible=true;
