@@ -80,20 +80,36 @@ html,body{height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background
 .nav-tab.active{color:var(--glacier);border-bottom-color:var(--glacier);}
 
 /* ITINERARY PANEL */
-#panel-itinerary{display:flex;flex-direction:column;flex:1;overflow:hidden;}
-#day-tabs{display:flex;gap:6px;padding:14px 18px 0;overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
+/* ITINERARY PANEL — vertical day tabs on left, content on right */
+#panel-itinerary{display:flex;flex-direction:row;flex:1;overflow:hidden;}
+
+#day-tabs{
+  display:flex;flex-direction:column;gap:3px;
+  padding:12px 8px;width:68px;min-width:68px;flex-shrink:0;
+  border-right:1px solid var(--border);overflow-y:auto;
+  scrollbar-width:none;background:var(--bg);
+}
 #day-tabs::-webkit-scrollbar{display:none;}
+
 .day-tab{
-  flex-shrink:0;padding:7px 13px;border-radius:var(--radius-sm);
+  width:100%;padding:10px 4px;border-radius:var(--radius-sm);
   border:1px solid var(--border);background:transparent;
   color:var(--text-muted);font-family:'Outfit',sans-serif;
-  font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;
+  font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;
+  text-align:center;line-height:1.3;white-space:normal;
+  flex-shrink:0;
 }
-.day-tab:hover{background:var(--bg3);color:var(--text-primary);}
+.day-tab:hover{background:var(--bg3);color:var(--text-primary);border-color:var(--border2);}
 .day-tab.active{background:var(--glacier);color:#fff;border-color:var(--glacier);}
+.day-tab .tab-day{font-size:13px;font-weight:800;display:block;}
+.day-tab .tab-date{font-size:9px;font-weight:600;display:block;margin-top:2px;opacity:.8;}
+
+#itinerary-content{
+  display:flex;flex-direction:column;flex:1;overflow:hidden;
+}
 
 #route-bar{
-  margin:12px 18px 0;padding:11px 15px;
+  margin:12px 14px 0;padding:11px 13px;
   background:var(--bg2);border:1px solid var(--border);
   border-radius:var(--radius);flex-shrink:0;
 }
@@ -105,7 +121,7 @@ html,body{height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background
 .route-meta span{color:var(--glacier);}
 
 #stops-container{
-  flex:1;overflow-y:auto;padding:12px 16px 20px;
+  flex:1;overflow-y:auto;padding:10px 12px 20px;
   scrollbar-width:thin;scrollbar-color:var(--border) transparent;
 }
 #stops-container::-webkit-scrollbar{width:4px;}
@@ -417,11 +433,58 @@ html,body{height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background
 .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
 .legend-lbl{font-size:12px;color:var(--text-secondary);}
 
+/* ── MOBILE ── */
 @media(max-width:700px){
   :root{--sidebar-w:100%;}
   #app{flex-direction:column;}
   #sidebar{width:100%;min-width:unset;height:52vh;border-right:none;border-bottom:1px solid var(--border);}
   #map-area{height:48vh;}
+
+  /* Hide legend entirely on mobile — too much clutter */
+  #legend{display:none;}
+
+  /* Route info bar — smaller and tucked top-left */
+  #route-info-bar{
+    top:8px;left:8px;padding:5px 10px;gap:10px;
+  }
+  .ri-val{font-size:13px;}
+  .ri-lbl{font-size:8px;}
+  .ri-sep{height:20px;}
+
+  /* Location pill — smaller */
+  #map-topbar{top:8px;left:8px;}
+  .map-pill{font-size:11px;padding:6px 10px;}
+
+  /* Weather button — icon only, top right */
+  #wx-btn{
+    top:8px;right:8px;padding:6px 10px;font-size:11px;
+  }
+  /* Weather box — full width across bottom area */
+  #wx-box{
+    top:auto;bottom:8px;right:8px;left:8px;
+    min-width:unset;width:auto;
+    display:none;
+  }
+
+  /* Layer toggles — collapse into a single row of small icon pills across the bottom */
+  #map-toggles{
+    flex-direction:row;flex-wrap:wrap;
+    bottom:8px;left:8px;right:8px;gap:4px;
+  }
+  .map-toggle{
+    padding:5px 9px;font-size:10px;border-radius:14px;gap:5px;flex:1;
+    justify-content:center;min-width:0;
+  }
+  .toggle-dot{width:7px;height:7px;}
+
+  /* Info panel — full width, reduced photo height */
+  #info-panel{
+    left:6px;right:6px;bottom:6px;max-width:100%;
+  }
+  #info-photo-wrap{height:110px;}
+  #info-body{padding:10px 12px 12px;}
+  .info-name{font-size:15px;}
+  .info-desc{font-size:12px;}
 }
 </style>
 </head>
@@ -445,11 +508,13 @@ html,body{height:100%;overflow:hidden;font-family:'Nunito',sans-serif;background
   <!-- ITINERARY -->
   <div id="panel-itinerary">
     <div id="day-tabs"></div>
-    <div id="route-bar">
-      <div class="route-label" id="route-label">Day 1 · Arrival & Reykjavík</div>
-      <div class="route-meta" id="route-meta">Keflavík → Reykjavík · <span>Jet lag day — keep it light</span></div>
+    <div id="itinerary-content">
+      <div id="route-bar">
+        <div class="route-label" id="route-label">Day 1 · Arrival & Reykjavík</div>
+        <div class="route-meta" id="route-meta">Keflavík → Reykjavík · <span>Jet lag day — keep it light</span></div>
+      </div>
+      <div id="stops-container"></div>
     </div>
-    <div id="stops-container"></div>
   </div>
 
   <!-- CAMPS -->
@@ -746,12 +811,15 @@ function switchPanel(p){
 }
 
 /* ── ITINERARY ── */
+/* Short Jun dates per day */
+const DAY_DATES=['Jun 5','Jun 6','Jun 7','Jun 8','Jun 9','Jun 10','Jun 11'];
+
 function buildTabs(){
   const tabs=document.getElementById('day-tabs');
   DAYS.forEach((d,i)=>{
     const b=document.createElement('button');
     b.className='day-tab'+(i===0?' active':'');
-    b.textContent=d.label;
+    b.innerHTML=`<span class="tab-day">D${d.id}</span><span class="tab-date">${DAY_DATES[i]}</span>`;
     b.onclick=()=>selectDay(i);
     tabs.appendChild(b);
   });
@@ -793,14 +861,51 @@ function buildStops(d){
     div.onclick=()=>selectStop(s);
     div.innerHTML=`<div class="stop-header"><div class="stop-num ${cfg.sn}">${s.num}</div><div class="stop-info"><div class="stop-name">${s.name}</div><span class="stop-badge ${cfg.b}">${s.badge}</span><div class="stop-time">${s.time}</div></div></div><div class="stop-note">${s.note}</div>`;
     c.appendChild(div);
-    if(i<d.stops.length-1){
-      const next=d.stops[i+1];
-      const {km,dur}=driveTime(s,next);
+    /* Travel connector to next stop */
+    const isLast=i===d.stops.length-1;
+    const nextPoint=isLast?null:d.stops[i+1];
+    if(nextPoint){
+      const {km,dur}=driveTime(s,nextPoint);
       if(km>1){
         const conn=document.createElement('div');
         conn.className='travel-connector';
         conn.innerHTML=`<div class="travel-line"></div><div class="travel-info"><span class="travel-icon">🚐</span><span class="travel-dur">${dur}</span><span class="travel-km">${km} km</span></div><div class="travel-line"></div>`;
         c.appendChild(conn);
+      }
+    }
+    /* After the last stop, add the primary campsite card */
+    if(isLast){
+      const night=CAMPS.find(n=>n.day===d.id);
+      const camp=night?night.sites.find(s=>s.tag==='p'):null;
+      const backups=night?night.sites.filter(s=>s.tag!=='p'):[];
+      if(camp){
+        /* Connector from last stop to camp */
+        const {km,dur}=driveTime(s,camp);
+        if(km>1){
+          const conn=document.createElement('div');
+          conn.className='travel-connector';
+          conn.innerHTML=`<div class="travel-line"></div><div class="travel-info" style="border-color:rgba(232,150,10,.35);"><span class="travel-icon">⛺</span><span class="travel-dur" style="color:var(--amber);">${dur}</span><span class="travel-km">${km} km · to camp</span></div><div class="travel-line"></div>`;
+          c.appendChild(conn);
+        }
+        /* Primary camp card */
+        const campCard=document.createElement('div');
+        campCard.className='stop-card anchor-card';
+        campCard.id='sc-camp-'+d.id;
+        campCard.onclick=()=>flyTo(camp.lat,camp.lng,14,null);
+        campCard.innerHTML=`
+          <div class="stop-header">
+            <div class="stop-num sn-anchor">⛺</div>
+            <div class="stop-info">
+              <div class="stop-name">${camp.name}</div>
+              <span class="stop-badge ba">TONIGHT'S CAMP</span>
+              <div class="stop-time">${camp.stars} · ${camp.cost}</div>
+            </div>
+          </div>
+          <div class="stop-note">${camp.note}${camp.warn?`<div style="margin-top:6px;padding:5px 8px;background:rgba(232,150,10,.12);border-left:2px solid var(--amber);border-radius:3px;font-size:12px;color:var(--amber-light);line-height:1.5;">${camp.warn}</div>`:''}<div style="margin-top:5px;font-size:11px;color:var(--text-muted);">${camp.phone}</div>
+          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(camp.q)}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:5px 11px;border-radius:5px;background:var(--glacier);color:#fff;font-size:11px;font-family:'Outfit',sans-serif;font-weight:700;text-decoration:none;">↗ Open in Google Maps</a>
+          ${backups.length?`<div style="margin-top:8px;font-size:11px;color:var(--text-muted);">Backups: ${backups.map(b=>b.name).join(' · ')}</div>`:''}
+          </div>`;
+        c.appendChild(campCard);
       }
     }
   });
@@ -886,6 +991,12 @@ function selectStop(s){
   document.getElementById('info-desc').textContent=s.note;
   document.getElementById('info-maps-link').href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}`;
   document.getElementById('info-panel').classList.add('visible');
+  /* On mobile, hide layer toggles and weather so info panel isn't obscured */
+  if(window.innerWidth<=700){
+    document.getElementById('map-toggles').style.display='none';
+    document.getElementById('wx-box').style.display='none';
+    wxVisible=false;
+  }
   fetchWikiImage(s.name, s.id);
 }
 
@@ -898,7 +1009,9 @@ function closeInfo(){
   document.getElementById('info-panel').classList.remove('visible');
   document.querySelectorAll('.stop-card').forEach(c=>c.classList.remove('active'));
   document.getElementById('active-loc-pill').textContent='📍 '+DAYS[currentDay].title;
-  /* Reset photo for next open */
+  /* Restore layer toggles on mobile */
+  if(window.innerWidth<=700) document.getElementById('map-toggles').style.display='flex';
+  /* Reset photo */
   const img=document.getElementById('info-photo');
   img.classList.remove('loaded');
   img.src='';
@@ -1068,34 +1181,115 @@ function makeCampIcon(isPrimary){
   return L.divIcon({html:svg,className:'',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-16]});
 }
 
-function plotCampMarkers(){
+/* ── CAMP MARKERS FOR CURRENT DAY ── */
+function plotDayCampMarkers(dayIdx){
   campsLayer.clearLayers();
-  CAMPS.forEach(night=>{
-    night.sites.forEach(s=>{
-      if(!s.lat||!s.lng) return;
-      const isPrimary=s.tag==='p';
-      const marker=L.marker([s.lat,s.lng],{icon:makeCampIcon(isPrimary),zIndexOffset:isPrimary?200:100});
-      const tagLabel=isPrimary
-        ?`<span style="background:#E8A838;color:#2C1800;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px;">PRIMARY</span>`
-        :`<span style="background:rgba(255,255,255,.12);color:#aaa;font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.5px;">BACKUP</span>`;
-      marker.bindPopup(
-        `<div style="font-family:'Nunito',sans-serif;min-width:180px;">
-          <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;">
-            ${tagLabel}
-            <span style="font-size:10px;color:#888;">${night.night}</span>
-          </div>
-          <b style="font-size:13px;color:#111;">${s.name}</b>
-          <div style="font-size:11px;color:#D4840A;margin-top:1px;">${s.stars} &nbsp; ${s.cost}</div>
-          <div style="font-size:11px;color:#444;line-height:1.5;margin-top:5px;">${s.note}</div>
-          ${s.warn?`<div style="margin-top:5px;padding:4px 7px;background:#FFF8E1;border-left:2px solid #E8A838;font-size:10px;color:#7A5000;line-height:1.4;">${s.warn}</div>`:''}
-          <div style="font-size:10px;color:#888;margin-top:5px;">${s.phone}</div>
-          <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}" target="_blank" style="display:inline-block;margin-top:7px;font-size:10px;color:#4A9BB5;font-weight:700;">↗ Open in Google Maps</a>
-        </div>`,{maxWidth:240}
-      );
-      campsLayer.addLayer(marker);
+  /* Find the night that matches this day */
+  const night=CAMPS.find(n=>n.day===DAYS[dayIdx].id);
+  if(!night) return;
+  night.sites.forEach(s=>{
+    if(!s.lat||!s.lng) return;
+    const isPrimary=s.tag==='p';
+    const marker=L.marker([s.lat,s.lng],{
+      icon:makeCampIcon(isPrimary),
+      zIndexOffset:isPrimary?300:150
     });
+    const tagLabel=isPrimary
+      ?`<span style="background:#E8A838;color:#2C1800;font-size:10px;font-weight:700;padding:2px 8px;border-radius:3px;">PRIMARY</span>`
+      :`<span style="background:#555;color:#ccc;font-size:10px;font-weight:700;padding:2px 8px;border-radius:3px;">BACKUP</span>`;
+    marker.bindPopup(
+      `<div style="font-family:'Nunito',sans-serif;min-width:200px;">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+          ${tagLabel}
+          <span style="font-size:11px;color:#888;">${night.night}</span>
+        </div>
+        <b style="font-size:14px;color:#111;">${s.name}</b>
+        <div style="font-size:12px;color:#D4840A;margin-top:2px;">${s.stars} &nbsp; ${s.cost}</div>
+        <div style="font-size:12px;color:#444;line-height:1.55;margin-top:6px;">${s.note}</div>
+        ${s.warn?`<div style="margin-top:6px;padding:5px 8px;background:#FFF8E1;border-left:2px solid #E8A838;font-size:11px;color:#7A5000;line-height:1.45;">${s.warn}</div>`:''}
+        <div style="font-size:11px;color:#888;margin-top:5px;">${s.phone}</div>
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}" target="_blank"
+           style="display:inline-block;margin-top:8px;font-size:11px;color:#4A9BB5;font-weight:700;">↗ Open in Google Maps</a>
+      </div>`,{maxWidth:250}
+    );
+    campsLayer.addLayer(marker);
   });
 }
+
+/* ── EXTEND ROUTE TO INCLUDE PRIMARY CAMPSITE ── */
+async function plotRoute(dayIdx){
+  routeLayer.clearLayers();
+  document.getElementById('route-info-bar').classList.remove('visible');
+  const d=DAYS[dayIdx];
+  if(d.stops.length<2) return;
+
+  /* Append the primary campsite for this day as the final waypoint */
+  const night=CAMPS.find(n=>n.day===d.id);
+  const primaryCamp=night?night.sites.find(s=>s.tag==='p'):null;
+
+  const allWaypoints=[...d.stops];
+  if(primaryCamp) allWaypoints.push({lat:primaryCamp.lat,lng:primaryCamp.lng,_isCamp:true,name:primaryCamp.name});
+
+  const key='route_'+dayIdx;
+  let data=routeCache[key];
+  if(!data){
+    const coords=allWaypoints.map(s=>`${s.lng},${s.lat}`).join(';');
+    try{
+      const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false&annotations=false`);
+      data=await res.json();
+      routeCache[key]=data;
+    }catch(e){ return; }
+  }
+  if(!data.routes||!data.routes.length) return;
+  const route=data.routes[0];
+  const coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+
+  if(layerState.route){
+    L.polyline(coords,{color:'#4A9BB5',weight:6,opacity:0.18}).addTo(routeLayer);
+    L.polyline(coords,{color:'#4A9BB5',weight:2.5,opacity:0.85}).addTo(routeLayer);
+    /* Dashed final leg to campsite in amber */
+    if(primaryCamp && coords.length>1){
+      /* Find approximate split — last stop to camp */
+      const lastStop=d.stops[d.stops.length-1];
+      const campCoord=[primaryCamp.lat,primaryCamp.lng];
+      L.polyline([lastStop.lat?[lastStop.lat,lastStop.lng]:coords[coords.length-2],campCoord],
+        {color:'#E8A838',weight:2.5,opacity:0.9,dashArray:'8,6'}).addTo(routeLayer);
+    }
+  }
+
+  /* Route info bar — include camp in stop count */
+  const km=Math.round(route.distance/1000);
+  const totalMins=Math.round(route.duration/60);
+  const hrs=Math.floor(totalMins/60), mins=totalMins%60;
+  const timeStr=hrs>0?(mins>0?`${hrs}h ${mins}m`:`${hrs}h`):`${totalMins}m`;
+  document.getElementById('ri-dist').textContent=km+' km';
+  document.getElementById('ri-time').textContent=timeStr;
+  document.getElementById('ri-stops').textContent=allWaypoints.length+(primaryCamp?' incl. camp':'');
+  document.getElementById('route-info-bar').classList.add('visible');
+
+  addSegmentLabels(d, route, primaryCamp);
+}
+
+function addSegmentLabels(d, route, primaryCamp){
+  const allPoints=[...d.stops];
+  if(primaryCamp) allPoints.push(primaryCamp);
+  for(let i=0;i<allPoints.length-1;i++){
+    const s1=allPoints[i], s2=allPoints[i+1];
+    const midLat=(s1.lat+s2.lat)/2, midLng=(s1.lng+s2.lng)/2;
+    const {km,dur}=driveTime(s1,s2);
+    if(km<2) continue;
+    const isCampLeg=i===allPoints.length-2 && primaryCamp;
+    const bg=isCampLeg?'rgba(40,28,10,.92)':'rgba(17,30,39,.9)';
+    const border=isCampLeg?'rgba(232,150,10,.6)':'rgba(74,155,181,.4)';
+    const icon=isCampLeg?'⛺ ':'';
+    const html=`<div style="background:${bg};border:1px solid ${border};border-radius:10px;padding:3px 8px;white-space:nowrap;font-family:'Outfit',sans-serif;font-size:10px;font-weight:700;color:#fff;pointer-events:none;">${icon}${dur} · ${km} km</div>`;
+    L.marker([midLat,midLng],{
+      icon:L.divIcon({html,className:'',iconSize:null,iconAnchor:[0,0]}),
+      interactive:false,zIndexOffset:-100
+    }).addTo(routeLayer);
+  }
+}
+
 function toggleLayer(name){
   layerState[name]=!layerState[name];
   const btn=document.getElementById('toggle-'+name);
@@ -1124,59 +1318,12 @@ function plotStopMarkers(dayIdx){
   });
 }
 
-/* ── OSRM REAL ROAD ROUTING ── */
-async function plotRoute(dayIdx){
-  routeLayer.clearLayers();
-  document.getElementById('route-info-bar').classList.remove('visible');
-  const d=DAYS[dayIdx];
-  if(d.stops.length<2) return;
-  const key=dayIdx;
-  let data=routeCache[key];
-  if(!data){
-    const coords=d.stops.map(s=>`${s.lng},${s.lat}`).join(';');
-    try{
-      const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false&annotations=false`);
-      data=await res.json();
-      routeCache[key]=data;
-    }catch(e){ return; }
-  }
-  if(!data.routes||!data.routes.length) return;
-  const route=data.routes[0];
-  const coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
-  // Glow effect: thick translucent underline + sharp top line
-  if(layerState.route){
-    L.polyline(coords,{color:'#4A9BB5',weight:6,opacity:0.18}).addTo(routeLayer);
-    L.polyline(coords,{color:'#4A9BB5',weight:2.5,opacity:0.85}).addTo(routeLayer);
-  }
-  // Route info bar
-  const km=Math.round(route.distance/1000);
-  const totalMins=Math.round(route.duration/60);
-  const hrs=Math.floor(totalMins/60), mins=totalMins%60;
-  const timeStr=hrs>0?(mins>0?`${hrs}h ${mins}m`:`${hrs}h`):`${totalMins}m`;
-  document.getElementById('ri-dist').textContent=km+' km';
-  document.getElementById('ri-time').textContent=timeStr;
-  document.getElementById('ri-stops').textContent=d.stops.length;
-  document.getElementById('route-info-bar').classList.add('visible');
-  // Segment labels on route
-  addSegmentLabels(d, route);
+/* ── PLOT ALL FOR DAY ── */
+async function plotDayMarkers(dayIdx){
+  plotStopMarkers(dayIdx);
+  plotDayCampMarkers(dayIdx);
+  await Promise.all([plotRoute(dayIdx), fetchPOI(dayIdx)]);
 }
-
-function addSegmentLabels(d, route){
-  // Add a midpoint distance label between each consecutive pair of stops
-  for(let i=0;i<d.stops.length-1;i++){
-    const s1=d.stops[i], s2=d.stops[i+1];
-    const midLat=(s1.lat+s2.lat)/2, midLng=(s1.lng+s2.lng)/2;
-    const {km,dur}=driveTime(s1,s2);
-    if(km<2) continue;
-    const html=`<div style="background:rgba(17,30,39,.9);border:1px solid rgba(74,155,181,.4);border-radius:10px;padding:3px 8px;white-space:nowrap;font-family:'Outfit',sans-serif;font-size:10px;font-weight:700;color:#fff;pointer-events:none;">${dur} · ${km} km</div>`;
-    L.marker([midLat,midLng],{
-      icon:L.divIcon({html,className:'',iconSize:null,iconAnchor:[0,0]}),
-      interactive:false,zIndexOffset:-100
-    }).addTo(routeLayer);
-  }
-}
-
-/* ── OVERPASS: GAS + SUPERMARKETS ── */
 async function fetchPOI(dayIdx){
   gasLayer.clearLayers();
   superLayer.clearLayers();
@@ -1244,7 +1391,6 @@ window.selectDay=function(i){
 /* ── BOOT ── */
 window.addEventListener('load',()=>{
   initMap();
-  plotCampMarkers();
   plotDayMarkers(0);
   map.setView([DAYS[0].center.lat,DAYS[0].center.lng],DAYS[0].center.zoom);
   wxVisible=true;
