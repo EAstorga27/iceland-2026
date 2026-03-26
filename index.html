@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iceland Ring Road 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --glacier:#4A9BB5;--deep:#111E27;--moss:#3D6B38;--moss-light:#8BAB7A;
+  --amber:#D4840A;--amber-light:#F5C842;--muted:#5A7A8A;
+  --ice-mid:#B8DDE8;--card:rgba(255,255,255,0.04);
+  --must:#4A9BB5;--nice:#3D6B38;--skip:#5A7A8A;--detour:#6B4C8A;--anchor:#D4840A;
+  --sidebar-w:340px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--deep);}
+#app{display:flex;height:100vh;}
+
+/* ── SIDEBAR ── */
+#sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);background:var(--deep);display:flex;flex-direction:column;z-index:10;border-right:1px solid rgba(74,155,181,0.2);overflow:hidden;}
+#sidebar-header{padding:18px 18px 0;flex-shrink:0;}
+.trip-title{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1.1;}
+.trip-sub{font-size:10px;color:var(--glacier);letter-spacing:2px;text-transform:uppercase;margin-top:3px;font-weight:500;}
+
+/* NAV TABS */
+#nav-tabs{display:flex;border-bottom:1px solid rgba(74,155,181,0.15);flex-shrink:0;margin-top:14px;}
+.nav-tab{flex:1;padding:9px 4px;text-align:center;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;background:transparent;border-top:none;border-left:none;border-right:none;}
+.nav-tab:hover{color:var(--glacier);}
+.nav-tab.active{color:var(--glacier);border-bottom-color:var(--glacier);}
+
+/* ITINERARY PANEL */
+#panel-itinerary{display:flex;flex-direction:column;flex:1;overflow:hidden;}
+#day-tabs{display:flex;gap:4px;padding:12px 16px 0;overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
+#day-tabs::-webkit-scrollbar{display:none;}
+.day-tab{flex-shrink:0;padding:5px 10px;border-radius:5px;border:1px solid rgba(74,155,181,0.25);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
+.day-tab:hover{background:rgba(74,155,181,0.1);color:var(--glacier);}
+.day-tab.active{background:var(--glacier);color:#fff;border-color:var(--glacier);}
+#route-bar{margin:10px 16px 0;padding:9px 13px;background:rgba(74,155,181,0.07);border:1px solid rgba(74,155,181,0.18);border-radius:8px;flex-shrink:0;}
+.route-label{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:#fff;margin-bottom:2px;}
+.route-meta{font-size:10px;color:var(--muted);line-height:1.5;}
+.route-meta span{color:var(--glacier);}
+#stops-container{flex:1;overflow-y:auto;padding:10px 14px 16px;scrollbar-width:thin;scrollbar-color:rgba(74,155,181,.25) transparent;}
+#stops-container::-webkit-scrollbar{width:3px;}
+#stops-container::-webkit-scrollbar-thumb{background:rgba(74,155,181,.25);border-radius:2px;}
+
+/* stop cards */
+.stop-card{padding:10px 12px;margin-bottom:6px;border-radius:9px;border:1px solid rgba(74,155,181,0.12);background:var(--card);cursor:pointer;transition:all .2s;}
+.stop-card:hover{background:rgba(74,155,181,0.07);border-color:rgba(74,155,181,.25);}
+.stop-card.active{background:rgba(74,155,181,0.11);border-color:var(--glacier);}
+.stop-card.anchor-card{border-color:rgba(212,132,10,.25);background:rgba(212,132,10,.03);}
+.stop-card.anchor-card:hover{background:rgba(212,132,10,.07);}
+.stop-card.anchor-card.active{background:rgba(212,132,10,.11);border-color:var(--amber);}
+.stop-header{display:flex;align-items:flex-start;gap:9px;}
+.stop-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:9px;font-weight:800;flex-shrink:0;margin-top:1px;}
+.sn-must{background:var(--must);color:#fff;}
+.sn-nice{background:var(--nice);color:#fff;}
+.sn-skip{background:rgba(255,255,255,.08);color:var(--muted);border:1px solid rgba(255,255,255,.12);}
+.sn-detour{background:var(--detour);color:#fff;}
+.sn-driveby{background:rgba(90,122,138,.35);color:var(--muted);}
+.sn-anchor{background:var(--amber);color:#fff;}
+.stop-info{flex:1;min-width:0;}
+.stop-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}
+.stop-badge{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:3px;font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
+.bm{background:rgba(74,155,181,.18);color:var(--glacier);}
+.bn{background:rgba(61,107,56,.25);color:var(--moss-light);}
+.bs{background:rgba(255,255,255,.07);color:var(--muted);}
+.bd{background:rgba(107,76,138,.18);color:#B88ED4;}
+.by{background:rgba(90,122,138,.15);color:var(--muted);}
+.ba{background:rgba(212,132,10,.18);color:var(--amber-light);}
+.stop-time{font-size:9px;color:var(--muted);margin-top:2px;}
+.stop-note{margin-top:6px;font-size:10px;color:rgba(184,221,232,.7);line-height:1.55;display:none;}
+.stop-card.active .stop-note{display:block;}
+.travel-connector{display:flex;align-items:center;gap:8px;padding:3px 6px;margin:-2px 0;opacity:.75;}
+.travel-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(74,155,181,.35),transparent);}
+.travel-info{display:flex;align-items:center;gap:5px;background:rgba(74,155,181,.08);border:1px solid rgba(74,155,181,.15);border-radius:10px;padding:3px 9px;white-space:nowrap;}
+.travel-icon{font-size:9px;}
+.travel-dur{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;color:var(--glacier);}
+.travel-km{font-size:9px;color:var(--muted);}
+
+/* SCROLL PANELS */
+.scroll-panel{display:none;flex:1;overflow-y:auto;padding:12px 14px 16px;scrollbar-width:thin;scrollbar-color:rgba(74,155,181,.25) transparent;}
+.scroll-panel::-webkit-scrollbar{width:3px;}
+.scroll-panel::-webkit-scrollbar-thumb{background:rgba(74,155,181,.25);border-radius:2px;}
+
+/* CAMPS */
+.camp-night-hdr{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 6px;border-top:1px solid rgba(74,155,181,.1);margin-top:4px;}
+.camp-night-hdr:first-child{border-top:none;margin-top:0;}
+.camp-card{padding:10px 13px;margin-bottom:5px;border-radius:8px;border:1px solid rgba(74,155,181,.12);background:var(--card);transition:all .2s;}
+.camp-card.primary-camp{border-color:rgba(74,155,181,.3);background:rgba(74,155,181,.06);}
+.camp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.camp-name{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:#fff;line-height:1.3;}
+.camp-tag{padding:2px 7px;border-radius:3px;font-size:8px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;flex-shrink:0;}
+.tag-p{background:rgba(74,155,181,.2);color:var(--glacier);}
+.tag-a{background:rgba(255,255,255,.07);color:var(--muted);}
+.camp-stars{font-size:10px;color:var(--amber-light);margin-top:2px;}
+.camp-cost{font-size:10px;color:var(--moss-light);margin-top:1px;}
+.camp-note{font-size:10px;color:rgba(184,221,232,.6);line-height:1.5;margin-top:5px;}
+.camp-phone{font-size:9px;color:var(--muted);margin-top:3px;}
+.camp-warn{margin-top:5px;padding:5px 8px;background:rgba(212,132,10,.1);border-left:2px solid var(--amber);border-radius:3px;font-size:10px;color:rgba(245,200,66,.85);line-height:1.4;}
+.camp-maps-btn{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:4px 9px;border-radius:4px;background:rgba(74,155,181,.15);color:var(--glacier);font-size:9px;font-family:'Syne',sans-serif;font-weight:700;text-decoration:none;letter-spacing:.5px;transition:background .15s;}
+.camp-maps-btn:hover{background:rgba(74,155,181,.25);}
+
+/* PACKING */
+.pack-progress-wrap{background:rgba(74,155,181,.08);border:1px solid rgba(74,155,181,.18);border-radius:8px;padding:10px 13px;margin-bottom:12px;}
+.pack-progress-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;}
+.pack-progress-top span:first-child{font-family:'Syne',sans-serif;font-weight:700;color:#fff;}
+.pack-progress-top span:last-child{color:var(--glacier);}
+.pack-bar-bg{height:4px;background:rgba(74,155,181,.15);border-radius:2px;}
+.pack-bar-fill{height:100%;background:var(--glacier);border-radius:2px;transition:width .3s;}
+.pack-cat-hdr{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 5px;border-top:1px solid rgba(74,155,181,.1);margin-top:4px;}
+.pack-item{display:flex;align-items:center;gap:9px;padding:6px 2px;border-bottom:1px solid rgba(74,155,181,.06);cursor:pointer;transition:opacity .15s;}
+.pack-item.checked{opacity:.4;}
+.pack-cb{width:14px;height:14px;border-radius:3px;border:1px solid rgba(74,155,181,.35);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.pack-item.checked .pack-cb{background:var(--glacier);border-color:var(--glacier);}
+.pack-ck{width:7px;height:5px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(-45deg) translateY(-1px);display:none;}
+.pack-item.checked .pack-ck{display:block;}
+.pack-label{font-size:11px;color:#fff;line-height:1.4;flex:1;}
+.pack-item.checked .pack-label{text-decoration:line-through;color:var(--muted);}
+.pack-note{font-size:9px;color:var(--amber-light);background:rgba(212,132,10,.12);padding:1px 5px;border-radius:3px;margin-left:4px;white-space:nowrap;}
+
+/* BUDGET */
+.budget-total{background:rgba(74,155,181,.08);border:1px solid rgba(74,155,181,.2);border-radius:10px;padding:14px;margin-bottom:12px;text-align:center;}
+.bt-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-family:'Syne',sans-serif;font-weight:700;}
+.bt-amt{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;}
+.bt-range{font-size:10px;color:var(--muted);margin-top:3px;}
+.bt-pp{font-size:11px;color:var(--glacier);margin-top:4px;}
+.b-sec-hdr{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 4px;border-top:1px solid rgba(74,155,181,.1);margin-top:4px;}
+.b-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(74,155,181,.07);}
+.b-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.b-cat{flex:1;font-size:10px;color:rgba(184,221,232,.8);line-height:1.4;}
+.b-amt{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:#fff;white-space:nowrap;}
+.b-st{font-size:9px;padding:2px 6px;border-radius:3px;white-space:nowrap;}
+.st-paid{background:rgba(61,107,56,.25);color:var(--moss-light);}
+.st-est{background:rgba(255,255,255,.07);color:var(--muted);}
+.st-due{background:rgba(212,132,10,.2);color:var(--amber-light);}
+.card-strat{margin-top:10px;background:rgba(74,155,181,.05);border:1px solid rgba(74,155,181,.15);border-radius:8px;padding:10px 12px;}
+.cs-hdr{font-family:'Syne',sans-serif;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.cs-row{display:flex;gap:8px;margin-bottom:6px;align-items:flex-start;}
+.cs-cn{font-size:10px;font-weight:600;color:#fff;min-width:88px;flex-shrink:0;}
+.cs-desc{font-size:10px;color:rgba(184,221,232,.65);line-height:1.4;}
+.golden-rule{margin-top:8px;padding:7px 10px;background:rgba(212,132,10,.1);border-left:2px solid var(--amber);border-radius:3px;font-size:10px;color:rgba(245,200,66,.85);line-height:1.5;}
+
+/* MAP AREA */
+#map-area{flex:1;position:relative;display:flex;flex-direction:column;background:#1A2A35;}
+#progress-bar{height:2px;background:rgba(74,155,181,.12);flex-shrink:0;}
+#progress-fill{height:100%;background:linear-gradient(90deg,var(--glacier),var(--moss-light));transition:width .4s ease;}
+#map-topbar{position:absolute;top:14px;left:14px;z-index:1000;display:flex;gap:8px;align-items:center;}
+.map-pill{padding:7px 13px;border-radius:18px;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.28);color:#fff;font-size:11px;font-family:'Syne',sans-serif;font-weight:600;backdrop-filter:blur(8px);}
+#map-iframe-wrap{position:absolute;inset:0;}
+#leaflet-map{width:100%;height:100%;}
+
+/* WEATHER BTN + WIDGET */
+#wx-btn{position:absolute;top:14px;right:14px;z-index:1000;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.35);border-radius:18px;padding:7px 14px;color:#fff;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;pointer-events:all;}
+#wx-btn:hover{border-color:var(--glacier);color:var(--glacier);}
+#wx-box{display:none;position:absolute;top:50px;right:14px;z-index:1000;background:rgba(17,30,39,.97);border:1px solid rgba(74,155,181,.35);border-radius:10px;padding:14px 16px;min-width:180px;pointer-events:all;}
+.wx-city{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--glacier);letter-spacing:.5px;}
+.wx-row{display:flex;align-items:center;gap:10px;margin-top:5px;}
+.wx-icon{font-size:26px;}
+.wx-temp{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;}
+.wx-desc{font-size:10px;color:rgba(184,221,232,.75);margin-top:3px;}
+.wx-wind{font-size:9px;color:var(--muted);margin-top:2px;}
+.wx-loading{font-size:10px;color:var(--muted);}
+
+/* INFO PANEL */
+#info-panel{position:absolute;bottom:14px;left:14px;right:14px;background:rgba(17,30,39,.96);border:1px solid var(--glacier);border-radius:11px;padding:12px 16px;backdrop-filter:blur(12px);z-index:1000;display:none;max-width:500px;}
+#info-panel.visible{display:block;}
+.info-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:#fff;margin-bottom:3px;}
+.info-meta{display:flex;gap:10px;margin-bottom:6px;flex-wrap:wrap;}
+.info-chip{padding:2px 7px;border-radius:3px;font-size:9px;font-weight:600;letter-spacing:.5px;}
+.info-desc{font-size:11px;color:rgba(184,221,232,.8);line-height:1.6;}
+.info-close{position:absolute;top:9px;right:11px;background:transparent;border:none;color:var(--muted);font-size:15px;cursor:pointer;}
+.info-close:hover{color:#fff;}
+.open-maps-btn{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:5px 11px;border-radius:5px;background:var(--glacier);color:#fff;font-size:10px;font-family:'Syne',sans-serif;font-weight:700;text-decoration:none;border:none;cursor:pointer;letter-spacing:.5px;transition:opacity .15s;}
+.open-maps-btn:hover{opacity:.82;}
+
+/* MAP LAYER TOGGLES */
+#map-toggles{position:absolute;bottom:14px;left:14px;z-index:1000;display:flex;flex-direction:column;gap:6px;}
+.map-toggle{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:18px;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.2);color:var(--muted);font-family:'Syne',sans-serif;font-size:9px;font-weight:700;cursor:pointer;letter-spacing:.5px;transition:all .2s;white-space:nowrap;}
+.map-toggle:hover{border-color:var(--glacier);color:#fff;}
+.map-toggle.on{border-color:var(--glacier);background:rgba(74,155,181,.12);color:#fff;}
+.toggle-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+/* ROUTE INFO BAR */
+#route-info-bar{position:absolute;top:52px;left:14px;z-index:1000;background:rgba(17,30,39,.94);border:1px solid rgba(74,155,181,.3);border-radius:9px;padding:8px 14px;display:none;gap:16px;align-items:center;}
+#route-info-bar.visible{display:flex;}
+.ri-item{display:flex;flex-direction:column;align-items:center;}
+.ri-val{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:#fff;}
+.ri-lbl{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:1px;}
+.ri-sep{width:1px;height:28px;background:rgba(74,155,181,.2);}
+/* LEGEND */
+
+#legend{position:absolute;bottom:14px;right:14px;background:rgba(17,30,39,.92);border:1px solid rgba(74,155,181,.18);border-radius:9px;padding:10px 13px;z-index:1000;}
+.legend-title{font-family:'Syne',sans-serif;font-size:8px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:7px;}
+.legend-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.legend-lbl{font-size:9px;color:rgba(184,221,232,.75);}
+
+@media(max-width:700px){
+  :root{--sidebar-w:100%;}
+  #app{flex-direction:column;}
+  #sidebar{width:100%;min-width:unset;height:52vh;border-right:none;border-bottom:1px solid rgba(74,155,181,.2);}
+  #map-area{height:48vh;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ SIDEBAR ══ -->
+<div id="sidebar">
+  <div id="sidebar-header">
+    <div class="trip-title">Iceland<br>Ring Road</div>
+    <div class="trip-sub">Jun 5–11, 2026 · Enrique Astorga</div>
+  </div>
+
+  <div id="nav-tabs">
+    <button class="nav-tab active" onclick="switchPanel('itinerary')">Route</button>
+    <button class="nav-tab" onclick="switchPanel('camps')">Camps</button>
+    <button class="nav-tab" onclick="switchPanel('pack')">Packing</button>
+    <button class="nav-tab" onclick="switchPanel('budget')">Budget</button>
+  </div>
+
+  <!-- ITINERARY -->
+  <div id="panel-itinerary">
+    <div id="day-tabs"></div>
+    <div id="route-bar">
+      <div class="route-label" id="route-label">Day 1 · Arrival & Reykjavík</div>
+      <div class="route-meta" id="route-meta">Keflavík → Reykjavík · <span>Jet lag day — keep it light</span></div>
+    </div>
+    <div id="stops-container"></div>
+  </div>
+
+  <!-- CAMPS -->
+  <div id="panel-camps" class="scroll-panel"></div>
+
+  <!-- PACKING -->
+  <div id="panel-pack" class="scroll-panel"></div>
+
+  <!-- BUDGET -->
+  <div id="panel-budget" class="scroll-panel"></div>
+</div>
+
+<!-- ══ MAP ══ -->
+<div id="map-area">
+  <div id="progress-bar"><div id="progress-fill" style="width:14%"></div></div>
+  <div id="map-topbar">
+    <div class="map-pill" id="active-loc-pill">📍 Day 1 · Arrival & Reykjavík</div>
+  </div>
+
+  <button id="wx-btn" onclick="toggleWeather()">☁ Weather</button>
+  <div id="wx-box"><div class="wx-loading">Loading…</div></div>
+
+  <div id="map-iframe-wrap">
+    <div id="leaflet-map"></div>
+  </div>
+
+  <div id="map-toggles">
+    <button class="map-toggle on" id="toggle-route" onclick="toggleLayer('route')"><div class="toggle-dot" style="background:#4A9BB5"></div>Route</button>
+    <button class="map-toggle on" id="toggle-gas" onclick="toggleLayer('gas')"><div class="toggle-dot" style="background:#F5C842"></div>Gas stations</button>
+    <button class="map-toggle on" id="toggle-super" onclick="toggleLayer('super')"><div class="toggle-dot" style="background:#8BAB7A"></div>Supermarkets</button>
+  </div>
+  <div id="route-info-bar">
+    <div class="ri-item"><div class="ri-val" id="ri-dist">—</div><div class="ri-lbl">Total km</div></div>
+    <div class="ri-sep"></div>
+    <div class="ri-item"><div class="ri-val" id="ri-time">—</div><div class="ri-lbl">Drive time</div></div>
+    <div class="ri-sep"></div>
+    <div class="ri-item"><div class="ri-val" id="ri-stops">—</div><div class="ri-lbl">Stops</div></div>
+  </div>
+  <div id="legend">
+    <div class="legend-title">Priority</div>
+    <div class="legend-row"><div class="legend-dot" style="background:#4A9BB5"></div><div class="legend-lbl">Must-see</div></div>
+    <div class="legend-row"><div class="legend-dot" style="background:#3D6B38"></div><div class="legend-lbl">Nice-to-have</div></div>
+    <div class="legend-row"><div class="legend-dot" style="background:#6B4C8A"></div><div class="legend-lbl">Detour</div></div>
+    <div class="legend-row"><div class="legend-dot" style="background:#5A7A8A"></div><div class="legend-lbl">Drive-by / Skip</div></div>
+    <div class="legend-row"><div class="legend-dot" style="background:#D4840A"></div><div class="legend-lbl">Anchor</div></div>
+  </div>
+
+  <div id="info-panel">
+    <button class="info-close" onclick="closeInfo()">✕</button>
+    <div class="info-name" id="info-name"></div>
+    <div class="info-meta" id="info-meta"></div>
+    <div class="info-desc" id="info-desc"></div>
+    <a class="open-maps-btn" id="info-maps-link" href="#" target="_blank">↗ Open in Google Maps</a>
+  </div>
+</div>
+</div>
+
+<script>
+/* ════ DATA ════ */
+const DAYS=[
+  {id:1,label:"Day 1",title:"Arrival & Reykjavík",route:"Keflavík → Reykjavík",meta:"Jet lag day — keep it light",center:{lat:64.13,lng:-21.83,zoom:11},
+   stops:[
+    {id:"kef",name:"Keflavík Airport",p:"anchor",badge:"ANCHOR",num:"✈",time:"Arrive 07:55",note:"Arrive 07:55 · pick up Happy 2 at 10:00 · Happy Campers desk in arrivals hall · free shuttle from terminal",lat:63.985,lng:-22.606,q:"Keflavik International Airport Iceland"},
+    {id:"hc1",name:"Happy Campers",p:"anchor",badge:"ANCHOR",num:"⛺",time:"10:00 pickup",note:"Stapabraut 21 · ref VQ5POR · walkthrough ~1hr · coffee press, winter kit, safety kit included · check extras carefully",lat:63.996,lng:-22.572,q:"Happy Campers Reykjanesbær Iceland"},
+    {id:"rvk",name:"Reykjavík",p:"must",badge:"MUST-SEE",num:"1",time:"Afternoon",note:"Bónus groceries on arrival (cheapest in Iceland!) · stroll around Hallgrímskirkja · Laugavegur shopping street · jet lag day — keep it gentle",lat:64.127,lng:-21.817,q:"Reykjavik city center Iceland"},
+    {id:"sky1",name:"Sky Lagoon",p:"nice",badge:"NICE-TO-HAVE",num:"2",time:"2–3 hrs",note:"Skip if tired on arrival · also works as last-evening treat on Jun 11 · book ahead skylagoon.com · +354 527-6800",lat:64.091,lng:-22.021,q:"Sky Lagoon Kopavogur Iceland"},
+  ]},
+  {id:2,label:"Day 2",title:"South Coast → Vík",route:"Reykjavík → Vík",meta:"3–4 hrs driving · Leave by 08:00 · fit 4–5 stops max",center:{lat:63.72,lng:-19.7,zoom:9},
+   stops:[
+    {id:"seljands",name:"Seljalandsfoss",p:"must",badge:"MUST-SEE",num:"1",time:"45 min",note:"Walk behind the falls · bring waterproof jacket · wet but breathtaking · combine with Gljúfrabúi next door",lat:63.616,lng:-19.989,q:"Seljalandsfoss Iceland"},
+    {id:"gljufra",name:"Gljúfrabúi",p:"must",badge:"MUST-SEE",num:"2",time:"30 min",note:"5 min walk from Seljalandsfoss · waterproof boots essential · hidden canyon waterfall · always do both together",lat:63.621,lng:-19.986,q:"Gljufrabui Iceland"},
+    {id:"seljaval",name:"Seljavallalaug Pool",p:"skip",badge:"SKIP IF SHORT",num:"3",time:"2 hrs total",note:"45 min gravel detour each way · pool unmaintained, often algae-filled · cut this first if running late",lat:63.581,lng:-19.602,q:"Seljavallalaug Iceland"},
+    {id:"skogafoss",name:"Skógafoss",p:"must",badge:"MUST-SEE",num:"4",time:"1 hr",note:"Climb the 400 stairs for panoramic views · iconic rainbow photo spot · worth every step",lat:63.532,lng:-19.511,q:"Skogafoss Iceland"},
+    {id:"solhei",name:"Sólheimajökull",p:"nice",badge:"NICE-TO-HAVE",num:"5",time:"1.5–2 hrs",note:"Glacier walk requires booking with Troll Expeditions · skip if behind schedule",lat:63.538,lng:-19.359,q:"Solheimajokull Iceland"},
+    {id:"dyrholaey",name:"Dyrhólaey",p:"nice",badge:"NICE-TO-HAVE",num:"6",time:"45 min",note:"Sea arch + puffins in June + lighthouse views · 30 min detour off Route 1",lat:63.401,lng:-19.129,q:"Dyrholaey Iceland"},
+    {id:"reynisfjara",name:"Reynisfjara Beach",p:"must",badge:"MUST-SEE",num:"7",time:"1 hr",note:"Black sand + basalt columns + sea stacks · RESPECT SNEAKER WAVES — never turn back to sea · 1 hr",lat:63.405,lng:-19.043,q:"Reynisfjara Black Sand Beach Iceland"},
+    {id:"vik2",name:"Vík",p:"anchor",badge:"OVERNIGHT",num:"🏕",time:"Overnight",note:"Good supermarket for grocery top-up · aim for Þakgil Campsite 4.7★ — 12km rough dirt road, take it very slowly",lat:63.419,lng:-19.005,q:"Vik Iceland"},
+    {id:"eldhraun",name:"Eldhraun Lava Field",p:"driveby",badge:"DRIVE-BY",num:"8",time:"15 min",note:"Visible from Route 1 just past Vík · stop only if time allows · vast green moonscape",lat:63.55,lng:-18.8,q:"Eldhraun lava field Iceland"},
+  ]},
+  {id:3,label:"Day 3",title:"Canyons & Glacier Coast",route:"Vík → Höfn",meta:"3 hrs driving · Jökulsárlón + Diamond Beach = 2+ hrs alone",center:{lat:64.05,lng:-16.8,zoom:8},
+   stops:[
+    {id:"fjadra",name:"Fjaðrárgljúfur",p:"nice",badge:"NICE-TO-HAVE",num:"1",time:"1 hr",note:"Stunning mossy canyon · 5 km off Route 1 · rated 4.8★ · absolutely otherworldly",lat:63.770,lng:-18.173,q:"Fjadrargljufur Iceland"},
+    {id:"mossy",name:"Mossy Lava Fields",p:"driveby",badge:"DRIVE-BY",num:"2",time:"15–30 min",note:"On Route 1 near Kirkjubæjarklaustur · quick stop · rated 4.6★",lat:63.788,lng:-18.066,q:"Mossy Lava Fields Kirkjubaejarklaustur Iceland"},
+    {id:"fossalar",name:"Fossálar Waterfall",p:"nice",badge:"NICE-TO-HAVE",num:"3",time:"20 min",note:"Easy roadside stop · scenic backdrop · rated 4.7★ · barely any crowds",lat:63.792,lng:-17.85,q:"Fossalar Waterfall Iceland"},
+    {id:"mula",name:"Múlagljúfur Canyon",p:"skip",badge:"SKIP IF SHORT",num:"4",time:"3 hrs",note:"Rated best hike in Iceland by many · only do if dedicated hikers with time to spare",lat:64.005,lng:-16.42,q:"Mulagljufur Canyon Iceland"},
+    {id:"fjalls",name:"Fjallsárlón",p:"nice",badge:"NICE-TO-HAVE",num:"5",time:"30 min",note:"Quieter glacier lagoon 15 min before Jökulsárlón · less crowded · beautiful in its own right",lat:64.024,lng:-16.414,q:"Fjallsarlon Glacier Lagoon Iceland"},
+    {id:"jokuls",name:"Jökulsárlón",p:"must",badge:"MUST-SEE",num:"6",time:"2 hrs",note:"Glacier lagoon with floating icebergs · boat tour optional (book ahead) · rated 4.9★ · jaw-dropping",lat:64.078,lng:-16.231,q:"Jokulsarlon Iceland"},
+    {id:"diamond",name:"Diamond Beach",p:"must",badge:"MUST-SEE",num:"7",time:"30 min",note:"Just across the road from Jökulsárlón · ice chunks on black sand · ALWAYS do both together",lat:64.071,lng:-16.224,q:"Diamond Beach Iceland"},
+    {id:"vestrahorn",name:"Vestrahorn",p:"nice",badge:"NICE-TO-HAVE",num:"8",time:"1 hr",note:"Dramatic mountain + black sand near Höfn · small entry fee at Viking Café · rated 4.1★",lat:64.384,lng:-14.998,q:"Vestrahorn Iceland"},
+  ]},
+  {id:4,label:"Day 4",title:"Eastfjords",route:"Höfn → Egilsstaðir",meta:"4–5 hrs driving · Pick ONE: Seyðisfjörður OR Hengifoss",center:{lat:65.27,lng:-14.1,zoom:9},
+   stops:[
+    {id:"seydis",name:"Seyðisfjörður",p:"skip",badge:"SKIP IF SHORT",num:"1",time:"2 hrs",note:"27 km detour off Ring Road · colourful houses + rainbow road · very photogenic · do OR Hengifoss, not both",lat:65.259,lng:-13.986,q:"Seydisfjordur Iceland"},
+    {id:"hengifoss",name:"Hengifoss",p:"nice",badge:"NICE-TO-HAVE",num:"2",time:"2–3 hrs",note:"Iceland's 2nd tallest waterfall · 2–3 hr hike · rated 4.7★ · do OR Seyðisfjörður, not both",lat:65.092,lng:-14.884,q:"Hengifoss Iceland"},
+  ]},
+  {id:5,label:"Day 5",title:"Dettifoss & Mývatn",route:"Egilsstaðir → Mývatn",meta:"2–3 hrs driving · Book Earth Lagoon AHEAD — sells out in June",center:{lat:65.6,lng:-16.8,zoom:10},
+   stops:[
+    {id:"dettifoss",name:"Dettifoss",p:"must",badge:"MUST-SEE",num:"1",time:"1.5 hrs",note:"Europe's most powerful waterfall · 1 km walk from parking · rated 4.8★ · raw thundering power",lat:65.815,lng:-16.385,q:"Dettifoss Iceland"},
+    {id:"krafla",name:"Krafla Crater Lake",p:"must",badge:"MUST-SEE",num:"2",time:"1 hr",note:"Vivid blue-green volcanic crater lake · paid parking ~800 ISK · rated 4.4★ · surreal colours",lat:65.718,lng:-16.779,q:"Krafla Iceland"},
+    {id:"earthlagoon",name:"Earth Lagoon Mývatn",p:"must",badge:"MUST-SEE",num:"3",time:"2 hrs",note:"Geothermal hot spring · BOOK AHEAD earthlagoonmyvatn.is · 7,500 ISK/person · rated 4.5★ · sells out in June!",lat:65.637,lng:-16.903,q:"Earth Lagoon Myvatn Iceland"},
+  ]},
+  {id:6,label:"Day 6",title:"North Coast → Borgarnes",route:"Mývatn → Borgarnes",meta:"5–6 hrs driving · LONGEST DAY · Leave Mývatn early",center:{lat:65.3,lng:-18.5,zoom:8},
+   stops:[
+    {id:"godafoss",name:"Goðafoss",p:"must",badge:"MUST-SEE",num:"1",time:"45 min",note:"Waterfall of the gods · right on Route 1 — zero detour · free parking · rated 4.8★",lat:65.683,lng:-17.55,q:"Godafoss Waterfall Iceland"},
+    {id:"akureyri",name:"Akureyri",p:"nice",badge:"NICE-TO-HAVE",num:"2",time:"1–1.5 hrs",note:"Iceland's 2nd city · good lunch stop · coffee, bakeries, harbour walk",lat:65.684,lng:-18.088,q:"Akureyri Iceland"},
+    {id:"hvitserkur",name:"Hvítserkur",p:"skip",badge:"SKIP IF SHORT",num:"3",time:"2.5 hrs",note:"Dramatic rock formation but 1.5 hr rough gravel detour · NOT recommended on longest drive day",lat:65.6,lng:-20.633,q:"Hvitserkur Iceland"},
+  ]},
+  {id:7,label:"Day 7",title:"Snæfellsnes → KEF",route:"Borgarnes → Keflavík",meta:"⚠ Camper DROP-OFF 16:00 HARD DEADLINE · Leave Borgarnes by 08:00",center:{lat:64.75,lng:-23.2,zoom:9},
+   stops:[
+    {id:"kirkjufell",name:"Kirkjufell",p:"detour",badge:"DETOUR",num:"1",time:"1 hr",note:"Iceland's most photographed mountain · leave Borgarnes by 08:00 · rated 4.6★",lat:64.942,lng:-23.307,q:"Kirkjufell Iceland"},
+    {id:"budakirkja",name:"Búðakirkja",p:"detour",badge:"DETOUR",num:"2",time:"30 min",note:"Iconic black church · Snæfellsnes · same loop as Kirkjufell · rated 4.5★",lat:64.817,lng:-23.389,q:"Budakirkja Iceland"},
+    {id:"arnarstapi",name:"Arnarstapi",p:"detour",badge:"DETOUR",num:"3",time:"45 min",note:"Dramatic coastal cliffs · same loop · short cliff walk · beautiful lava arch",lat:64.769,lng:-23.617,q:"Arnarstapi Iceland"},
+    {id:"londrangar",name:"Lóndrangar",p:"detour",badge:"DETOUR",num:"4",time:"30 min",note:"Volcanic basalt sea stacks · puffins in June · rated 4.7★ · same loop",lat:64.742,lng:-23.774,q:"Londrangar Iceland"},
+    {id:"hcdrop",name:"Happy Campers Drop-off",p:"anchor",badge:"⚠ 16:00 DEADLINE",num:"⛺",time:"By 16:00",note:"HARD DEADLINE 16:00 · Stapabraut 21, Reykjanesbær · allow 30 min buffer · ref VQ5POR",lat:63.996,lng:-22.572,q:"Happy Campers Reykjanesbær Iceland"},
+    {id:"sky7",name:"Sky Lagoon",p:"nice",badge:"NICE-TO-HAVE",num:"5",time:"2–3 hrs",note:"Perfect last-evening treat after drop-off · book Sér experience · skylagoon.com · +354 527-6800",lat:64.091,lng:-22.021,q:"Sky Lagoon Kopavogur Iceland"},
+    {id:"kefguest",name:"Kef Guesthouse",p:"anchor",badge:"ANCHOR",num:"🏨",time:"Overnight",note:"Grænásvegur 10 · Expedia 72071938089576 · +354 588-9999 · airport by 07:00 next morning for 09:15 flight",lat:63.985,lng:-22.553,q:"Kef Guesthouse Keflavik Iceland"},
+  ]},
+];
+
+const CAMPS=[
+  {night:"Night 1 · Jun 5 · Reykjavík",sites:[
+    {name:"Reykjavík Eco Campsite",tag:"p",stars:"★ 4.1",cost:"~CA$38/night",phone:"+354 553-8110",
+     note:"Paved campervan spots · shared kitchen · hot showers · laundry · electricity · BYO padlock for lockers · Sundlaugavegur 32",
+     warn:"Tip: Laugardalslaug pool next door costs 1,300 ISK — great jet-lag remedy on arrival evening",
+     q:"Reykjavik Eco Campsite Iceland"},
+    {name:"Vogar Campsite (near KEF)",tag:"a",stars:"★ 3.9",cost:"~CA$28/night",phone:"+354 777-3222",
+     note:"15 min from airport · convenient after van pickup · free food left by other campers · Hafnargata 19",
+     q:"Vogar Campsite Iceland"},
+  ]},
+  {night:"Night 2 · Jun 6 · Vík area",sites:[
+    {name:"Þakgil Campsite",tag:"p",stars:"★ 4.7",cost:"~CA$30/night",phone:"+354 893-4889",
+     note:"Hidden mountain valley · cave café · hiking from site · electricity · 12 km rough dirt track off Route 1",
+     warn:"⚠ Rough dirt road — passable in Happy 2 but go very slowly. If heavy rain, use Vík Camping instead.",
+     q:"Thakgil Campsite Iceland"},
+    {name:"Vík Camping",tag:"a",stars:"★ 3.7",cost:"~CA$28/night",phone:"+354 487-1345",
+     note:"In town · busy in June (arrive before 17:00) · paid showers 300 ISK/5 min · kitchen closes 21:00",
+     q:"Vik Camping Iceland"},
+    {name:"Kirkjubæjarklaustur Campsite",tag:"a",stars:"★ 4.1",cost:"~CA$28/night",phone:"+354 894-4495",
+     note:"30 min east of Vík · warm kitchen · paid showers · laundry · use if running very late",
+     q:"Kirkjubaejarklaustur Campsite Iceland"},
+  ]},
+  {night:"Night 3 · Jun 7 · Skaftafell / Höfn",sites:[
+    {name:"Skaftafell Campground",tag:"p",stars:"★ 4.4",cost:"~CA$38/night",phone:"+354 470-8300",
+     note:"FREE hot showers · FREE laundry (washer + dryer) · hiking from site · no kitchen · arrive before 15:00",
+     warn:"Tip: Use the free laundry even if you don't urgently need it — one of the only free sites in Iceland.",
+     q:"Skaftafell Campground Iceland"},
+    {name:"Camping Höfn",tag:"a",stars:"★ 3.4",cost:"~CA$32/night",phone:"+354 478-1606",
+     note:"1 hr east of Skaftafell · good if arriving late · paid showers · basic kitchen · try langoustine soup in town",
+     q:"Camping Hofn Iceland"},
+    {name:"Berunes Campsite ★ Hidden gem",tag:"a",stars:"★ 4.8",cost:"~CA$30/night",phone:"+354 869-7227",
+     note:"Tiny family farm · spectacular fjord views · free showers · restaurant on site · call ahead",
+     q:"Berunes Campsite Iceland"},
+  ]},
+  {night:"Night 4 · Jun 8 · Egilsstaðir",sites:[
+    {name:"Camp Egilsstaðir",tag:"p",stars:"★ 4.1",cost:"~CA$34/night",phone:"+354 470-0750",
+     note:"FREE showers · warm kitchen · self check-in tablet · laundry · next to shops + petrol · Kaupvangur 17",
+     warn:"Tip: Night 4 is your best laundry opportunity mid-trip. Top up groceries here — prices are better than further north.",
+     q:"Camp Egilsstadir Iceland"},
+    {name:"Berunes Campsite ★ Hidden gem",tag:"a",stars:"★ 4.8",cost:"~CA$30/night",phone:"+354 869-7227",
+     note:"If doing Seyðisfjörður and arriving late · fjord views · tiny — call ahead",
+     q:"Berunes Campsite Iceland"},
+  ]},
+  {night:"Night 5 · Jun 9 · Mývatn",sites:[
+    {name:"Hlíð Campsite, Mývatn",tag:"p",stars:"★ 3.9",cost:"~CA$38/night",phone:"+354 899-6203",
+     note:"Best lake views · HOT showers (reviewers rave about water temp) · electricity · outdoor kitchen · Hraunbrún",
+     warn:"⚠ Midges can be intense in June near the lake. Bring insect repellent, keep van windows closed at dusk.",
+     q:"Hlid Campsite Myvatn Iceland"},
+    {name:"Vogar Campsite, Mývatn",tag:"a",stars:"★ 3.7",cost:"~CA$38/night",phone:"+354 464-4399",
+     note:"5 min from Hlíð · indoor kitchen · showers included · pizza restaurant · QR check-in · Reykjahlíð",
+     q:"Vogar Campsite Myvatn Iceland"},
+  ]},
+  {night:"Night 6 · Jun 10 · Borgarnes area",sites:[
+    {name:"Reykholt Campsite",tag:"p",stars:"★ 4.6",cost:"~CA$30/night",phone:"+354 659-2211",
+     note:"40 min SE of Borgarnes · cleanest showers in all of Iceland (reviewers) · kitchen · laundry · fish & chips restaurant",
+     warn:"Tip: 40 min off Route 1 but consistently praised as the cleanest campsite bathrooms in Iceland. Worth the detour after the longest drive day.",
+     q:"Reykholt Campsite Iceland"},
+    {name:"Borgarnes Camping",tag:"a",stars:"★ 3.0",cost:"~CA$28/night",phone:"+354 775-1012",
+     note:"Right off Ring Road · basic toilets + showers · no kitchen · ask for lakeside spot (less road noise)",
+     q:"Borgarnes Camping Iceland"},
+    {name:"Camping Hamrar, Akureyri",tag:"a",stars:"★ 4.2",cost:"~CA$38/night",phone:"+354 461-2264",
+     note:"Use if stopping in Akureyri · free showers · kitchen · laundry · adds ~1 hr to Day 7 drive",
+     q:"Camping Hamrar Akureyri Iceland"},
+  ]},
+];
+
+const PACK_CATS=[
+  {cat:"Clothing",items:[
+    {l:"Waterproof jacket & trousers",t:"essential"},
+    {l:"Fleece / mid-layer"},{l:"Warm base layers ×2"},
+    {l:"T-shirts ×3–4"},{l:"Hiking trousers"},
+    {l:"Underwear & socks ×7"},
+    {l:"Warm hat & gloves"},
+    {l:"Swimwear",t:"hot springs"},
+    {l:"Flip flops",t:"campsite showers"},
+    {l:"Waterproof hiking boots",t:"essential"},
+  ]},
+  {cat:"Sleep & Kitchen",items:[
+    {l:"Sleeping bag (in van)"},{l:"Extra blankets (in van)"},{l:"Pillow / pillowcase"},
+    {l:"Eye mask & earplugs"},{l:"Headlamp",t:"essential"},
+    {l:"Padlock for campsite lockers",t:"essential"},
+    {l:"Coffee press (in van)"},{l:"Travel mug"},
+    {l:"Quick-dry towels ×2"},{l:"Water bottle ×2"},
+  ]},
+  {cat:"Toiletries",items:[
+    {l:"Shampoo & body wash"},{l:"Toothbrush & toothpaste"},
+    {l:"Deodorant"},{l:"SPF 50 sunscreen",t:"midnight sun"},
+    {l:"Lip balm with SPF"},
+    {l:"Insect repellent",t:"Mývatn midges!"},
+  ]},
+  {cat:"Tech & Docs",items:[
+    {l:"Passport"},{l:"All booking printouts / screenshots"},
+    {l:"Phone + charger"},{l:"Power bank"},
+    {l:"EU Type F plug adapter",t:"essential"},
+    {l:"Camera + memory cards"},
+    {l:"Roamless eSIM installed",t:"data"},
+    {l:"Offline maps downloaded",t:"no signal zones"},
+    {l:"Safety kit (in van)"},
+  ]},
+  {cat:"Groceries — Day 1 Bónus Run",items:[
+    {l:"Oats / muesli + skyr (Icelandic yogurt)"},
+    {l:"Eggs, bread, butter, jam"},{l:"Ground coffee + milk"},
+    {l:"Deli meats / hummus + wraps"},
+    {l:"Hard cheese + crackers"},
+    {l:"Fruit, nuts, trail mix, chocolate"},
+    {l:"Pasta ×2 + sauce"},{l:"Rice or couscous"},
+    {l:"Canned tuna / salmon"},
+    {l:"Olive oil, salt, pepper"},
+    {l:"Dish soap, sponge, bin bags"},
+  ]},
+];
+
+const BUDGET_ITEMS=[
+  {sec:"Confirmed",items:[
+    {l:"Flights — 2 tickets round-trip",mn:1600,mx:2000,s:"est"},
+    {l:"Happy Campers · Happy 2 · 6 nights",mn:3194,mx:3194,s:"paid"},
+    {l:"  → Deposit paid (Mar 1, 2026)",mn:-959,mx:-959,s:"paid"},
+    {l:"  → Balance owing ⚠ pay before Jun 5",mn:2235,mx:2235,s:"due"},
+    {l:"Kef Guesthouse · 1 night",mn:218,mx:218,s:"paid"},
+  ]},
+  {sec:"Estimates",items:[
+    {l:"Campsites · 6 nights (2 people)",mn:100,mx:180,s:"est"},
+    {l:"Groceries & van cooking",mn:220,mx:330,s:"est"},
+    {l:"Eating out (occasional)",mn:100,mx:200,s:"est"},
+    {l:"Diesel fuel (~1,200–1,500 km)",mn:220,mx:290,s:"est"},
+    {l:"Hot springs & geothermal entry",mn:60,mx:120,s:"est"},
+    {l:"Glacier / boat tour (optional)",mn:100,mx:180,s:"est"},
+    {l:"Showers, laundry, misc",mn:130,mx:260,s:"est"},
+  ]},
+];
+
+const PCFG={must:{sn:"sn-must",b:"bm"},nice:{sn:"sn-nice",b:"bn"},skip:{sn:"sn-skip",b:"bs"},detour:{sn:"sn-detour",b:"bd"},driveby:{sn:"sn-driveby",b:"by"},anchor:{sn:"sn-anchor",b:"ba"}};
+
+let currentDay=0,activePanel='itinerary',wxVisible=false;
+const packState={};const wxCache={};
+
+/* ── PANEL SWITCH ── */
+function switchPanel(p){
+  activePanel=p;
+  ['itinerary','camps','pack','budget'].forEach(id=>{
+    const el=document.getElementById('panel-'+id);
+    if(id==='itinerary') el.style.display=p===id?'flex':'none';
+    else el.style.display=p===id?'block':'none';
+  });
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>t.classList.toggle('active',['itinerary','camps','pack','budget'][i]===p));
+  if(p==='camps') buildCamps();
+  if(p==='pack') buildPack();
+  if(p==='budget') buildBudget();
+}
+
+/* ── ITINERARY ── */
+function buildTabs(){
+  const tabs=document.getElementById('day-tabs');
+  DAYS.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.className='day-tab'+(i===0?' active':'');
+    b.textContent=d.label;
+    b.onclick=()=>selectDay(i);
+    tabs.appendChild(b);
+  });
+}
+
+function selectDay(i){
+  currentDay=i;
+  document.querySelectorAll('.day-tab').forEach((t,idx)=>t.classList.toggle('active',idx===i));
+  const d=DAYS[i];
+  document.getElementById('route-label').textContent=`Day ${d.id} · ${d.title}`;
+  document.getElementById('route-meta').innerHTML=`${d.route} · <span>${d.meta}</span>`;
+  document.getElementById('progress-fill').style.width=Math.round(((i+1)/DAYS.length)*100)+'%';
+  buildStops(d); centerMap(d); closeInfo();
+}
+
+/* Haversine distance in km */
+function haversine(lat1,lng1,lat2,lng2){
+  const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLng=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function driveTime(s1,s2){
+  const km=Math.round(haversine(s1.lat,s1.lng,s2.lat,s2.lng)*1.45);
+  const isDetour=(s1.p==='detour'||s2.p==='detour'||s1.p==='skip'||s2.p==='skip');
+  const mins=Math.round(km/(isDetour?50:70)*60);
+  const hrs=Math.floor(mins/60),rem=mins%60;
+  const dur=hrs>0?(rem>0?`${hrs}h ${rem}m`:`${hrs}h`):`${mins} min`;
+  return {km,dur};
+}
+
+function buildStops(d){
+  const c=document.getElementById('stops-container'); c.innerHTML='';
+  d.stops.forEach((s,i)=>{
+    const cfg=PCFG[s.p]||PCFG.nice;
+    const isA=s.p==='anchor';
+    const div=document.createElement('div');
+    div.className='stop-card'+(isA?' anchor-card':'');
+    div.id='sc-'+s.id;
+    div.onclick=()=>selectStop(s);
+    div.innerHTML=`<div class="stop-header"><div class="stop-num ${cfg.sn}">${s.num}</div><div class="stop-info"><div class="stop-name">${s.name}</div><span class="stop-badge ${cfg.b}">${s.badge}</span><div class="stop-time">${s.time}</div></div></div><div class="stop-note">${s.note}</div>`;
+    c.appendChild(div);
+    if(i<d.stops.length-1){
+      const next=d.stops[i+1];
+      const {km,dur}=driveTime(s,next);
+      if(km>1){
+        const conn=document.createElement('div');
+        conn.className='travel-connector';
+        conn.innerHTML=`<div class="travel-line"></div><div class="travel-info"><span class="travel-icon">🚐</span><span class="travel-dur">${dur}</span><span class="travel-km">${km} km</span></div><div class="travel-line"></div>`;
+        c.appendChild(conn);
+      }
+    }
+  });
+}
+
+function selectStop(s){
+  document.querySelectorAll('.stop-card').forEach(c=>c.classList.remove('active'));
+  const card=document.getElementById('sc-'+s.id);
+  if(card) card.classList.add('active');
+  document.getElementById('active-loc-pill').textContent='📍 '+s.name;
+  flyTo(s.lat,s.lng,14,s);
+  const cfg=PCFG[s.p]||PCFG.nice;
+  document.getElementById('info-name').textContent=s.name;
+  document.getElementById('info-meta').innerHTML=`<span class="info-chip stop-badge ${cfg.b}">${s.badge}</span><span class="info-chip" style="background:rgba(255,255,255,.06);color:#B8DDE8;font-size:9px;padding:2px 7px;border-radius:3px;">${s.time}</span>`;
+  document.getElementById('info-desc').textContent=s.note;
+  document.getElementById('info-maps-link').href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}`;
+  document.getElementById('info-panel').classList.add('visible');
+}
+
+function centerMap(d){
+  flyTo(d.center.lat,d.center.lng,d.center.zoom,null);
+  document.getElementById('active-loc-pill').textContent='📍 '+d.title;
+}
+
+function closeInfo(){
+  document.getElementById('info-panel').classList.remove('visible');
+  document.querySelectorAll('.stop-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById('active-loc-pill').textContent='📍 '+DAYS[currentDay].title;
+}
+
+/* ── CAMPS ── */
+function buildCamps(){
+  const p=document.getElementById('panel-camps'); p.innerHTML='';
+  CAMPS.forEach(night=>{
+    const h=document.createElement('div');
+    h.className='camp-night-hdr'; h.textContent=night.night; p.appendChild(h);
+    night.sites.forEach(s=>{
+      const d=document.createElement('div');
+      d.className='camp-card'+(s.tag==='p'?' primary-camp':'');
+      d.innerHTML=`<div class="camp-top"><div class="camp-name">${s.name}</div><span class="camp-tag ${s.tag==='p'?'tag-p':'tag-a'}">${s.tag==='p'?'PRIMARY':'ALT'}</span></div><div class="camp-stars">${s.stars}</div><div class="camp-cost">${s.cost}</div><div class="camp-note">${s.note}</div><div class="camp-phone">${s.phone}</div>${s.warn?`<div class="camp-warn">${s.warn}</div>`:''}<a class="camp-maps-btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}" target="_blank">↗ Maps</a>`;
+      p.appendChild(d);
+    });
+  });
+}
+
+/* ── PACKING ── */
+function buildPack(){
+  const p=document.getElementById('panel-pack'); p.innerHTML='';
+  let total=0,done=0;
+  PACK_CATS.forEach(cat=>cat.items.forEach(it=>{total++;if(packState[cat.cat+'|'+it.l])done++;}));
+  const pct=total?Math.round((done/total)*100):0;
+  const wrap=document.createElement('div');
+  wrap.className='pack-progress-wrap';
+  wrap.innerHTML=`<div class="pack-progress-top"><span>Packing Progress</span><span>${done} / ${total}</span></div><div class="pack-bar-bg"><div class="pack-bar-fill" style="width:${pct}%"></div></div>`;
+  p.appendChild(wrap);
+  PACK_CATS.forEach(cat=>{
+    const h=document.createElement('div');
+    h.className='pack-cat-hdr'; h.textContent=cat.cat; p.appendChild(h);
+    cat.items.forEach(it=>{
+      const key=cat.cat+'|'+it.l;
+      const checked=!!packState[key];
+      const div=document.createElement('div');
+      div.className='pack-item'+(checked?' checked':'');
+      div.innerHTML=`<div class="pack-cb"><div class="pack-ck"></div></div><div class="pack-label">${it.l}${it.t?`<span class="pack-note">${it.t}</span>`:''}</div>`;
+      div.onclick=()=>{packState[key]=!packState[key];buildPack();};
+      p.appendChild(div);
+    });
+  });
+}
+
+/* ── BUDGET ── */
+function buildBudget(){
+  const p=document.getElementById('panel-budget'); p.innerHTML='';
+  let mn=0,mx=0;
+  BUDGET_ITEMS.forEach(g=>g.items.forEach(it=>{if(it.mn>0){mn+=it.mn;mx+=it.mx;}}));
+  const mid=Math.round((mn+mx)/2);
+  const tc=document.createElement('div');
+  tc.className='budget-total';
+  tc.innerHTML=`<div class="bt-lbl">Total Estimated · 2 Travellers</div><div class="bt-amt">CA$${mid.toLocaleString()}</div><div class="bt-range">Range: CA$${mn.toLocaleString()} – CA$${mx.toLocaleString()}</div><div class="bt-pp">~CA$${Math.round(mid/2).toLocaleString()} per person</div>`;
+  p.appendChild(tc);
+  const DOT={est:'#5A7A8A',paid:'#3D6B38',due:'#D4840A'};
+  BUDGET_ITEMS.forEach(g=>{
+    const sh=document.createElement('div'); sh.className='b-sec-hdr'; sh.textContent=g.sec; p.appendChild(sh);
+    g.items.forEach(it=>{
+      const row=document.createElement('div'); row.className='b-row';
+      const isNeg=it.mn<0;
+      const amt=it.mn===it.mx?`CA$${Math.abs(it.mn).toLocaleString()}${isNeg?' ✓':''}` :`CA$${it.mn.toLocaleString()}–${it.mx.toLocaleString()}`;
+      const stl={est:'st-est',paid:'st-paid',due:'st-due'}[it.s]||'st-est';
+      const stxt={est:'Estimate',paid:'Paid',due:'⚠ Due'}[it.s]||'';
+      row.innerHTML=`<div class="b-dot" style="background:${DOT[it.s]}"></div><div class="b-cat">${it.l}</div><div class="b-amt">${amt}</div><span class="b-st ${stl}">${stxt}</span>`;
+      p.appendChild(row);
+    });
+  });
+  const cs=document.createElement('div'); cs.className='card-strat';
+  cs.innerHTML=`<div class="cs-hdr">Card Strategy</div><div class="cs-row"><div class="cs-cn">TD Aeroplan</div><div class="cs-desc">Restaurants, activities, big purchases, camper balance · 2× miles on travel & dining · 2.5% FX</div></div><div class="cs-row"><div class="cs-cn">Rogers MC</div><div class="cs-desc">Fuel, groceries, campsites, pools · 0% FX fee saves 2.5% on every transaction</div></div><div class="cs-row"><div class="cs-cn">Wise Card</div><div class="cs-desc">ISK cash withdrawals · ~0.41% rate · withdraw 25,000–35,000 ISK at Landsbankinn ATM Day 1</div></div><div class="golden-rule">Always pay in ISK, never CAD — decline Dynamic Currency Conversion at every terminal.</div>`;
+  p.appendChild(cs);
+}
+
+/* ── WEATHER ── */
+/* ── WEATHER ── */
+const WX_LOCS=[
+  {name:"Reykjavík",    lat:64.127, lng:-21.817},
+  {name:"Vík",          lat:63.419, lng:-19.005},
+  {name:"Höfn",         lat:64.252, lng:-15.209},
+  {name:"Egilsstaðir",  lat:65.269, lng:-14.395},
+  {name:"Mývatn",       lat:65.600, lng:-16.990},
+  {name:"Borgarnes",    lat:64.538, lng:-21.918},
+  {name:"Snæfellsnes",  lat:64.942, lng:-23.307},
+];
+
+function toggleWeather(){
+  wxVisible=!wxVisible;
+  document.getElementById('wx-box').style.display=wxVisible?'block':'none';
+  if(wxVisible) loadWeatherForDay(currentDay);
+}
+
+async function loadWeatherForDay(dayIdx){
+  const loc=WX_LOCS[dayIdx]||WX_LOCS[0];
+  const box=document.getElementById('wx-box');
+  const cacheKey=loc.name;
+  if(wxCache[cacheKey]){renderWx(wxCache[cacheKey]);return;}
+  box.innerHTML='<div class="wx-loading">Loading…</div>';
+  try{
+    const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&current=temperature_2m,weathercode,windspeed_10m&timezone=auto&temperature_unit=celsius`);
+    const wd=await res.json();
+    const data={name:loc.name, temp:Math.round(wd.current.temperature_2m), wind:Math.round(wd.current.windspeed_10m), code:wd.current.weathercode};
+    wxCache[cacheKey]=data;
+    renderWx(data);
+  }catch(e){
+    box.innerHTML='<div class="wx-loading">Weather unavailable</div>';
+  }
+}
+
+function wxDesc(c){if(c===0)return'Clear sky';if(c<=2)return'Partly cloudy';if(c===3)return'Overcast';if(c<=49)return'Fog';if(c<=59)return'Drizzle';if(c<=69)return'Rain';if(c<=79)return'Snow';if(c<=82)return'Rain showers';if(c<=86)return'Snow showers';if(c<=99)return'Thunderstorm';return'Variable';}
+function wxIcon(c){if(c===0)return'☀';if(c<=2)return'⛅';if(c===3)return'☁';if(c<=49)return'🌫';if(c<=69)return'🌧';if(c<=79)return'❄';if(c<=82)return'🌧';if(c<=86)return'🌨';if(c<=99)return'⛈';return'🌤';}
+function renderWx(d){
+  document.getElementById('wx-box').innerHTML=`<div class="wx-city">📍 ${d.name}, Iceland</div><div class="wx-row"><div class="wx-icon">${wxIcon(d.code)}</div><div class="wx-temp">${d.temp}°C</div></div><div class="wx-desc">${wxDesc(d.code)}</div><div class="wx-wind">Wind ${d.wind} km/h</div>`;
+}
+
+/* ── INIT ── */
+buildTabs();
+selectDay(0);
+switchPanel('itinerary');
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ── LEAFLET MAP ── */
+const PCOLOR={must:'#4A9BB5',nice:'#3D6B38',skip:'#5A7A8A',detour:'#6B4C8A',driveby:'#4A5568',anchor:'#D4840A'};
+let map, markersLayer, routeLayer, gasLayer, superLayer;
+let layerState={route:true,gas:true,super:true};
+const routeCache={}, poiCache={};
+
+function initMap(){
+  map=L.map('leaflet-map',{zoomControl:true,attributionControl:true}).setView([64.9,18.0],6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom:19
+  }).addTo(map);
+  markersLayer=L.layerGroup().addTo(map);
+  routeLayer=L.layerGroup().addTo(map);
+  gasLayer=L.layerGroup().addTo(map);
+  superLayer=L.layerGroup().addTo(map);
+}
+
+/* ── ICONS ── */
+function makeStopIcon(stop){
+  const color=PCOLOR[stop.p]||'#5A7A8A';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="36" viewBox="0 0 28 36"><path d="M14 0C6.27 0 0 6.27 0 14c0 9.33 14 22 14 22S28 23.33 28 14C28 6.27 21.73 0 14 0z" fill="${color}"/><circle cx="14" cy="14" r="6" fill="white" fill-opacity="0.9"/></svg>`;
+  return L.divIcon({html:svg,className:'',iconSize:[28,36],iconAnchor:[14,36],popupAnchor:[0,-36]});
+}
+function makePoiIcon(type){
+  const isGas=type==='gas';
+  const bg=isGas?'#F5C842':'#8BAB7A', fg=isGas?'#2C2000':'#1A3010';
+  const label=isGas?'⛽':'🛒';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${bg}" stroke="${fg}" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" font-size="12">${label}</text></svg>`;
+  return L.divIcon({html:svg,className:'',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-14]});
+}
+
+/* ── LAYER TOGGLE ── */
+function toggleLayer(name){
+  layerState[name]=!layerState[name];
+  const btn=document.getElementById('toggle-'+name);
+  btn.classList.toggle('on',layerState[name]);
+  const layerMap={route:routeLayer,gas:gasLayer,super:superLayer};
+  if(layerState[name]) map.addLayer(layerMap[name]);
+  else map.removeLayer(layerMap[name]);
+}
+
+/* ── PLOT STOP MARKERS ── */
+function plotStopMarkers(dayIdx){
+  markersLayer.clearLayers();
+  const d=DAYS[dayIdx];
+  d.stops.forEach(s=>{
+    const marker=L.marker([s.lat,s.lng],{icon:makeStopIcon(s)});
+    marker.bindPopup(
+      `<div style="font-family:'DM Sans',sans-serif;min-width:170px;">
+        <b style="font-size:13px;color:#111;">${s.name}</b>
+        <div style="margin:3px 0;"><span style="background:${PCOLOR[s.p]||'#999'};color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.5px;">${s.badge}</span>&nbsp;<span style="font-size:10px;color:#666;">${s.time}</span></div>
+        <div style="font-size:11px;color:#444;line-height:1.5;margin-top:4px;">${s.note}</div>
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.q)}" target="_blank" style="display:inline-block;margin-top:7px;font-size:10px;color:#4A9BB5;font-weight:700;">↗ Open in Google Maps</a>
+      </div>`,{maxWidth:230}
+    );
+    marker.on('click',()=>{ if(activePanel==='itinerary') selectStop(s); });
+    markersLayer.addLayer(marker);
+  });
+}
+
+/* ── OSRM REAL ROAD ROUTING ── */
+async function plotRoute(dayIdx){
+  routeLayer.clearLayers();
+  document.getElementById('route-info-bar').classList.remove('visible');
+  const d=DAYS[dayIdx];
+  if(d.stops.length<2) return;
+  const key=dayIdx;
+  let data=routeCache[key];
+  if(!data){
+    const coords=d.stops.map(s=>`${s.lng},${s.lat}`).join(';');
+    try{
+      const res=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false&annotations=false`);
+      data=await res.json();
+      routeCache[key]=data;
+    }catch(e){ return; }
+  }
+  if(!data.routes||!data.routes.length) return;
+  const route=data.routes[0];
+  const coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+  // Glow effect: thick translucent underline + sharp top line
+  if(layerState.route){
+    L.polyline(coords,{color:'#4A9BB5',weight:6,opacity:0.18}).addTo(routeLayer);
+    L.polyline(coords,{color:'#4A9BB5',weight:2.5,opacity:0.85}).addTo(routeLayer);
+  }
+  // Route info bar
+  const km=Math.round(route.distance/1000);
+  const totalMins=Math.round(route.duration/60);
+  const hrs=Math.floor(totalMins/60), mins=totalMins%60;
+  const timeStr=hrs>0?(mins>0?`${hrs}h ${mins}m`:`${hrs}h`):`${totalMins}m`;
+  document.getElementById('ri-dist').textContent=km+' km';
+  document.getElementById('ri-time').textContent=timeStr;
+  document.getElementById('ri-stops').textContent=d.stops.length;
+  document.getElementById('route-info-bar').classList.add('visible');
+  // Segment labels on route
+  addSegmentLabels(d, route);
+}
+
+function addSegmentLabels(d, route){
+  // Add a midpoint distance label between each consecutive pair of stops
+  for(let i=0;i<d.stops.length-1;i++){
+    const s1=d.stops[i], s2=d.stops[i+1];
+    const midLat=(s1.lat+s2.lat)/2, midLng=(s1.lng+s2.lng)/2;
+    const {km,dur}=driveTime(s1,s2);
+    if(km<2) continue;
+    const html=`<div style="background:rgba(17,30,39,.9);border:1px solid rgba(74,155,181,.4);border-radius:10px;padding:3px 8px;white-space:nowrap;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:#fff;pointer-events:none;">${dur} · ${km} km</div>`;
+    L.marker([midLat,midLng],{
+      icon:L.divIcon({html,className:'',iconSize:null,iconAnchor:[0,0]}),
+      interactive:false,zIndexOffset:-100
+    }).addTo(routeLayer);
+  }
+}
+
+/* ── OVERPASS: GAS + SUPERMARKETS ── */
+async function fetchPOI(dayIdx){
+  gasLayer.clearLayers();
+  superLayer.clearLayers();
+  const d=DAYS[dayIdx];
+  if(!d.stops.length) return;
+  // Build bounding box around day's stops with padding
+  const lats=d.stops.map(s=>s.lat), lngs=d.stops.map(s=>s.lng);
+  const pad=0.4;
+  const bbox=`${Math.min(...lats)-pad},${Math.min(...lngs)-pad},${Math.max(...lats)+pad},${Math.max(...lngs)+pad}`;
+  const cacheKey=dayIdx;
+  let poiData=poiCache[cacheKey];
+  if(!poiData){
+    const query=`[out:json][timeout:20];(node["amenity"="fuel"](${bbox});node["shop"="supermarket"](${bbox});node["shop"="convenience"](${bbox}););out body;`;
+    try{
+      const res=await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
+      poiData=await res.json();
+      poiCache[cacheKey]=poiData;
+    }catch(e){ return; }
+  }
+  if(!poiData.elements) return;
+  let gasCount=0, superCount=0;
+  poiData.elements.forEach(el=>{
+    const isGas=el.tags.amenity==='fuel';
+    const isSuper=el.tags.shop==='supermarket'||el.tags.shop==='convenience';
+    if(!isGas&&!isSuper) return;
+    const name=el.tags.name||el.tags.brand||(isGas?'Gas station':'Shop');
+    const brand=el.tags.brand||'';
+    const marker=L.marker([el.lat,el.lon],{icon:makePoiIcon(isGas?'gas':'super')});
+    marker.bindPopup(
+      `<div style="font-family:'DM Sans',sans-serif;min-width:130px;">
+        <b style="font-size:12px;">${name}</b>${brand&&brand!==name?`<div style="font-size:10px;color:#888;">${brand}</div>`:''}
+        <div style="font-size:10px;color:#666;margin-top:3px;">${isGas?'⛽ Fuel station':'🛒 '+(el.tags.shop==='supermarket'?'Supermarket':'Convenience store')}</div>
+        ${el.tags.opening_hours?`<div style="font-size:9px;color:#888;margin-top:2px;">Hours: ${el.tags.opening_hours}</div>`:''}
+      </div>`,{maxWidth:200}
+    );
+    if(isGas){gasLayer.addLayer(marker);gasCount++;}
+    else{superLayer.addLayer(marker);superCount++;}
+  });
+}
+
+/* ── PLOT ALL FOR DAY ── */
+async function plotDayMarkers(dayIdx){
+  plotStopMarkers(dayIdx);
+  await Promise.all([plotRoute(dayIdx), fetchPOI(dayIdx)]);
+}
+
+function flyTo(lat,lng,zoom,stop){
+  map.flyTo([lat,lng],zoom,{duration:0.8,easeLinearity:0.5});
+  if(stop){
+    markersLayer.eachLayer(layer=>{
+      if(layer.getLatLng&&Math.abs(layer.getLatLng().lat-lat)<0.001&&Math.abs(layer.getLatLng().lng-lng)<0.001){
+        setTimeout(()=>layer.openPopup(),900);
+      }
+    });
+  }
+}
+
+/* ── PATCH selectDay ── */
+const _origSelectDay=selectDay;
+window.selectDay=function(i){
+  _origSelectDay(i);
+  if(map) plotDayMarkers(i);
+  if(wxVisible) loadWeatherForDay(i);
+};
+
+/* ── BOOT ── */
+window.addEventListener('load',()=>{
+  initMap();
+  plotDayMarkers(0);
+  map.setView([DAYS[0].center.lat,DAYS[0].center.lng],DAYS[0].center.zoom);
+  wxVisible=true;
+  document.getElementById('wx-box').style.display='block';
+  loadWeatherForDay(0);
+});
+</script>
+</body>
+</html>
